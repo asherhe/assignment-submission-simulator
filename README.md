@@ -1,6 +1,6 @@
-# Gameathon 2026
+# Assignment Submission Simulator
 
-A browser-only, single-player game starter. It boots Phaser and displays a placeholder; there is no gameplay, backend, or deployment yet.
+Race a fictional laptop clock to hand in a finished assignment. The game runs entirely in Phaser; the school portal, credentials, verification, files, and upload are simulated. The teacher register stores scores in the current browser.
 
 ## Run locally
 
@@ -11,15 +11,18 @@ pnpm install --frozen-lockfile
 pnpm run dev
 ```
 
-Open the address printed by Vite. The canvas should show **Phaser is ready**.
+Open the address printed by Vite. Press **Space** or **Skip intro** to start, and open the chat from the tray if you need the assignment clue again. Click controls or use **Tab** and **Enter**.
 
 ```sh
 pnpm run check    # Type-check the source
+pnpm test         # Test the clock, puzzles, upload, and local scores
 pnpm run build    # Type-check and generate dist/
 pnpm run preview  # Serve the built files locally; not a production server
 ```
 
-The game entry point and placeholder scene are in `src/main.ts`. Once gameplay starts, put scenes in `src/scenes/` and import assets from `src/` so Vite can resolve their URLs. For files in `public/` that Phaser loads by name, prefix paths with `import.meta.env.BASE_URL` instead of hard-coding `/`. The production build uses relative URLs so it can be hosted below a domain root. Test the built game, not just the dev server, before uploading it.
+## Game layout and art
+
+The [implementation handoff](docs/IMPLEMENTATION_HANDOFF.md) describes the run, and the [art catalog](docs/ART_CATALOG.md) lists the planned exports. Drop approved PNGs in `src/art/` using the exact asset IDs. `src/layout.ts` defines the 960 × 540 slot bounds and controls; fixture data and timing are in `src/fixtures.ts`. Missing art uses live Phaser placeholders, so the game is playable without the PNGs. The production build uses relative URLs so it can be hosted below a domain root.
 
 ## Frontend options
 

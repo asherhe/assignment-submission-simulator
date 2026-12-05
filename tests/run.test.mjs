@@ -1,0 +1,90 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { captcha, codes, files, rules, target } from '../src/fixtures.ts';
+import { authCode, clock, duration, Run, TeacherRegister } from '../src/run.ts';
+
+function onAssignment(start = 100) {
+  const run = new Run();
+  run.start(start);
+  run.assignmentId = target.assignment;
+  return run;
+}
+
+test('the shared clock starts once, crosses midnight and freezes on final submit', () => {
+  const run = new Run();
+  assert.equal(clock(run.elapsed(75)), '11:58:00 PM');
+  run.start(100);
+  run.start(500);
+  run.assignmentId = target.assignment;
+  run.selectFile(target.file, 100);
+  assert.equal(run.progress(100 + rules.uploadMs - 1) < 1, true);
+  assert.equal(run.submit(100 + rules.uploadMs - 1), null);
+  assert.equal(run.progress(100 + rules.uploadMs), 1);
+  assert.equal(clock(run.elapsed(100 + rules.deadlineMs - 1)), '11:59:59 PM');
+  assert.equal(clock(run.elapsed(100 + rules.deadlineMs)), '12:00:00 AM');
+  assert.equal(run.isLate(100 + rules.deadlineMs - 1), false);
+  assert.deepEqual(run.submit(100 + rules.deadlineMs), { elapsedMs: rules.deadlineMs, late: true });
+  assert.equal(run.elapsed(999_999), rules.deadlineMs);
+  assert.equal(run.submit(999_999), null);
+  assert.equal(duration(62_314), '1:02.314');
+});
+
+test('wrong files and canceled uploads cannot be submitted, and boosts clamp at completion', () => {
+  const run = onAssignment();
+  assert.equal(run.selectFile('old', 100), false);
+  assert.equal(run.progress(20_000), 0);
+  assert.equal(run.submit(20_000), null);
+  assert.equal(run.selectFile(target.file, 20_000), true);
+  assert.equal(run.boost(20_000), true);
+  assert.equal(run.progress(20_000), rules.boostMs / rules.uploadMs);
+  run.cancelUpload();
+  assert.equal(run.selectedFileId, null);
+  assert.equal(run.submit(50_000), null);
+  run.selectFile(target.file, 50_000);
+  for (let i = 0; i < Math.ceil(rules.uploadMs / rules.boostMs); i++) run.boost(50_000);
+  assert.equal(run.progress(50_000), 1);
+  assert.equal(run.boost(50_000), false);
+  assert.equal(run.result, null);
+  assert.equal(run.submit(50_000)?.late, false);
+});
+
+test('CAPTCHA queues end in clear tiles and auth codes rotate exactly at expiry', () => {
+  assert.equal(captcha.length, 9);
+  assert.ok(captcha.some((queue) => queue.length > 2));
+  for (const queue of captcha) assert.deepEqual(queue.map((tile) => tile.grass), [...Array(queue.length - 1).fill(true), false]);
+  assert.equal(authCode(0).code, '083917');
+  assert.equal(authCode(rules.firstCodeMs - 1).remaining, 1);
+  assert.deepEqual(authCode(rules.firstCodeMs), { code: codes[1], remaining: rules.codeMs });
+  assert.equal(authCode(rules.firstCodeMs + rules.codeMs).code, codes[2]);
+  const names = files.map((file) => file.name);
+  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
+});
+
+test('the register handles corrupt storage, ranks scores, caps the list, and prevents duplicates', () => {
+  let data = '{broken';
+  const store = { getItem: () => data, setItem: (_key, value) => { data = value; } };
+  const register = new TeacherRegister(store);
+  assert.deepEqual(register.rows, []);
+  const late = onAssignment(0);
+  late.result = { elapsedMs: 120_000, late: true };
+  const early = onAssignment(0);
+  early.result = { elapsedMs: 100_000, late: false };
+  assert.equal(register.save(late, 'Late'), 'saved');
+  assert.equal(register.save(early, '  '), 'empty');
+  assert.equal(register.save(early, '  Fast    Fox  '), 'saved');
+  assert.equal(register.save(early, 'Duplicate'), 'duplicate');
+  assert.deepEqual(new TeacherRegister(store).rows.map((row) => row.name), ['Fast Fox', 'Late']);
+  for (let i = 0; i < 25; i++) {
+    const run = new Run();
+    run.result = { elapsedMs: i * 1000, late: false };
+    register.save(run, `Student ${i}`);
+  }
+  assert.equal(register.rows.length, rules.scoreLimit);
+  assert.equal(register.rows[0].name, 'Student 0');
+  assert.equal(register.rows.at(-1).name, 'Student 19');
+  const inMemory = new TeacherRegister(undefined);
+  assert.equal(inMemory.save(new Run(), 'Unfinished'), 'unfinished');
+  const replay = new Run();
+  replay.result = { elapsedMs: 300, late: false };
+  assert.equal(inMemory.save(replay, 'Session'), 'session');
+});

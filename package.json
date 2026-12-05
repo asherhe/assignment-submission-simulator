@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "check": "tsc --noEmit",
+    "test": "node --test tests/run.test.mjs",
     "build": "pnpm run check && vite build",
     "preview": "vite preview"
   },
