@@ -5,7 +5,7 @@ import { account, files, target } from './fixtures.ts';
 import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
 import { clock24, Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
-import { Focus, UI } from './ui.ts';
+import { Focus, interfaceTextStyle, UI } from './ui.ts';
 import { drawView, type Beat } from './views.ts';
 
 export class Laptop extends Phaser.Scene {
@@ -47,7 +47,7 @@ export class Laptop extends Phaser.Scene {
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
     this.clockText = this.add.text(size.width - 24, size.height - 18, '', {
-      fontFamily: 'Consolas, ui-monospace, monospace',
+      ...interfaceTextStyle,
       fontSize: '34px',
       color: '#000000',
       align: 'right',

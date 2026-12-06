@@ -38,6 +38,8 @@ The canvas is locked to **1728 × 1080 (16:10)**, matching the laptop overlay. T
 
 See [the installed asset guide](src/art/README.md), [art inventory](docs/ART_CATALOG.md), and [current implementation plan](docs/IMPLEMENTATION_HANDOFF.md).
 
+Live interface text uses self-hosted [Comic Neue](https://github.com/crozynski/comicneue/tree/ef5be72411141d01f0b865df8edb47e552c11c3c) in bold under the [SIL Open Font License](public/fonts/comic-neue/OFL.txt). Lettering painted into the artwork is unchanged.
+
 ## Timing and persistence
 
 One monotonic clock runs internally from the first login screen through final submission. Upload completion and Submit remain separate. On-time/late classification happens only on a valid final Submit click; midnight never disables it. Reload/replay resets the run and its inputs, timers, and transfer state.

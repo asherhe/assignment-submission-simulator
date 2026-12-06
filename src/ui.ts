@@ -1,6 +1,11 @@
 import Phaser from 'phaser';
 import { replayButtonOffset, size, type Rect } from './layout.ts';
 
+export const interfaceTextStyle = {
+  fontFamily: '"Comic Neue", system-ui, sans-serif',
+  fontStyle: 'bold',
+} as const;
+
 export type Control = {
   enabled: () => boolean;
   focus: (value: boolean) => void;
@@ -175,6 +180,8 @@ export class UI {
   field(bounds: Rect, options: { label: string; type?: string; maxLength: number; enter: (value: string) => void; input?: () => void }) {
     const node = document.createElement('input');
     node.className = 'game-input';
+    node.style.fontFamily = interfaceTextStyle.fontFamily;
+    node.style.fontWeight = interfaceTextStyle.fontStyle;
     node.type = options.type ?? 'text';
     node.maxLength = options.maxLength;
     node.autocomplete = 'off';
@@ -233,9 +240,9 @@ export class UI {
     this.add(this.scene.add.rectangle(0, 0, size.width, size.height, theme.tint, 0.48).setOrigin(0));
     const centerX = size.width / 2;
     const centerY = size.height / 2;
-    const style = { fontFamily: 'system-ui, sans-serif', color: '#ffffff', stroke: theme.stroke };
+    const style = { ...interfaceTextStyle, color: '#ffffff', stroke: theme.stroke };
     this.add(this.scene.add.text(centerX, centerY - 84, theme.headline, {
-      ...style, fontSize: '144px', fontStyle: 'bold', strokeThickness: 9,
+      ...style, fontSize: '144px', strokeThickness: 9,
     }).setOrigin(0.5));
     this.add(this.scene.add.text(centerX, centerY + 62, message, {
       ...style, fontSize: '48px', strokeThickness: 5,
@@ -243,7 +250,7 @@ export class UI {
 
     const button = this.add(this.scene.add.container());
     const label = this.scene.add.text(0, 0, 'again?', {
-      ...style, fontSize: '58px', fontStyle: 'bold', strokeThickness: 6,
+      ...style, fontSize: '58px', strokeThickness: 6,
     }).setOrigin(0.5);
     button.add(label);
     let hovered = false;
@@ -274,7 +281,7 @@ export class UI {
     // There is no generated trough, border, label, or feedback outside it.
     const fill = this.add(this.scene.add.rectangle(x, y, w, h, 0x9bc53d).setOrigin(0).setVisible(false));
     const status = this.add(this.scene.add.text(x, y, '', {
-      fontFamily: 'system-ui, sans-serif', fontSize: '24px', color: '#000000',
+      ...interfaceTextStyle, fontSize: '24px', color: '#000000',
       align: 'center', fixedWidth: w, fixedHeight: h, padding: { top: 3 },
     }).setOrigin(0).setCrop(0, 0, w, h).setVisible(false));
     return {
