@@ -55,12 +55,16 @@ export class Run {
       return now - upload.stalledAt >= rules.uploadStallMs ? finish() : 0.99;
     }
     const effectiveMs = Math.max(0, now - upload.startedAt + upload.boostMs);
-    const stallThresholdMs = rules.uploadMs * 0.99;
+    const slowdownAtMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed;
+    const stallThresholdMs = slowdownAtMs + rules.uploadSlowdownMs;
     if (effectiveMs >= stallThresholdMs) {
       upload.stalledAt = now - (effectiveMs - stallThresholdMs);
       return now - upload.stalledAt >= rules.uploadStallMs ? finish() : 0.99;
     }
-    return effectiveMs / rules.uploadMs;
+    if (effectiveMs < slowdownAtMs) return effectiveMs * rules.uploadSpeed / rules.uploadMs;
+    const slowdown = (effectiveMs - slowdownAtMs) / rules.uploadSlowdownMs;
+    const eased = 1 - (1 - slowdown) ** 2;
+    return rules.uploadSlowdownStart + (0.99 - rules.uploadSlowdownStart) * eased;
   }
 
   boost(now: number): boolean {
@@ -68,7 +72,8 @@ export class Run {
     const upload = this.upload;
     if (!upload || progress >= 0.99) return false;
     upload.boostMs += rules.boostMs;
-    if (now - upload.startedAt + upload.boostMs >= rules.uploadMs * 0.99) upload.stalledAt = now;
+    const slowdownAtMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed;
+    if (now - upload.startedAt + upload.boostMs >= slowdownAtMs + rules.uploadSlowdownMs) upload.stalledAt = now;
     this.progress(now);
     return true;
   }

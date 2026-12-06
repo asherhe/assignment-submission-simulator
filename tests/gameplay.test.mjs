@@ -16,9 +16,9 @@ test('midnight during passive upload permits a separate late submission', () => 
   const uploadStart = rules.deadlineMs - rules.uploadMs / 2;
   run.selectFile(target.file, uploadStart);
   assert.equal(run.isLate(rules.deadlineMs), true);
-  assert.equal(run.progress(rules.deadlineMs), 0.5);
+  assert.equal(run.progress(rules.deadlineMs), 0.2);
   assert.equal(run.submit(rules.deadlineMs), null);
-  const stalledAt = uploadStart + rules.uploadMs * 0.99;
+  const stalledAt = uploadStart + rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
   assert.equal(run.progress(stalledAt), 0.99);
   assert.equal(run.progress(stalledAt + rules.uploadStallMs - 1), 0.99);
   assert.equal(run.progress(stalledAt + rules.uploadStallMs), 1);
@@ -30,7 +30,8 @@ test('midnight during passive upload permits a separate late submission', () => 
 test('midnight on ready screen uses final click time and cannot change the receipt', () => {
   const run = assignmentRun();
   run.selectFile(target.file, 0);
-  run.progress(rules.uploadMs + rules.uploadStallMs);
+  const passiveUploadMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs + rules.uploadStallMs;
+  run.progress(passiveUploadMs);
   assert.equal(run.isLate(rules.deadlineMs - 1), false);
   const result = run.submit(rules.deadlineMs);
   assert.deepEqual(result, { elapsedMs: rules.deadlineMs, late: true });
@@ -53,8 +54,9 @@ test('storage read and write failures preserve a single session score and replay
   assert.deepEqual(register.rows, []);
   const run = assignmentRun();
   run.selectFile(target.file, 0);
-  run.progress(rules.uploadMs + rules.uploadStallMs);
-  run.submit(rules.uploadMs + rules.uploadStallMs);
+  const passiveUploadMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs + rules.uploadStallMs;
+  run.progress(passiveUploadMs);
+  run.submit(passiveUploadMs);
   assert.equal(register.save(run, '  A   Student  '), 'session');
   assert.equal(run.displayName, 'A Student');
   assert.equal(register.save(run, 'Duplicate'), 'duplicate');

@@ -44,9 +44,13 @@ for (const late of [false, true]) {
     const tick = drawView(game, ui);
     submit();
     assert.deepEqual(messages, [], 'an unfinished upload cannot show a result');
-    now = rules.deadlineMs + (late ? 2_000 : -1);
+    const rampMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+    for (let i = 0; i < Math.ceil(rampMs / rules.boostMs); i++) run.boost(now);
+    now = rules.uploadStallMs;
     tick(now);
     assert.deepEqual(messages, [], 'upload completion is not a submission');
+    now = rules.deadlineMs + (late ? 2_000 : -1);
+    tick(now);
     submit();
     const message = `you submitted${late ? ' late' : ''} on ${clock24(now)}`;
     assert.deepEqual(messages, [message]);
