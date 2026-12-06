@@ -24,11 +24,11 @@ All nine PNGs under `assets/recaptcha/` are **500 × 500** and are used unchange
 - `grass_1.png` through `grass_5.png`
 - `not_grass_1.png` through `not_grass_4.png`
 
-Use the original `recaptcha_page.png` with its painted “Touch all images of grass:” prompt. Its blank body `(640,425,400,320)` views a native **1500 × 1500** photo world. Arrange the nine 500 × 500 images in the row-major order in [the plan](IMPLEMENTATION_HANDOFF.md), and pan horizontally/vertically with arrows or wheel input. Camera viewport clipping follows the existing painted body; no source-image crop or resizing occurs. A clicked grass photo is replaced with a supplied clear photo. Clearing five grass images opens the assignment automatically. No new prompt, frame, Verify control, answer label, or selection decoration is added. Authentication-code 2FA remains removed.
+Use the original `recaptcha_page.png` with its painted “Touch all images of grass:” prompt. The blank body `(640,425,400,320)` holds a shuffled **3 × 3 grid**. The nine 500 × 500 source photos are scaled uniformly, with no cropping, to fit. Players toggle selected tiles, and the assignment opens as soon as the selection matches all five grass photos and no others. No Verify control is needed. Authentication-code 2FA remains removed.
 
 ## Code follows the artwork
 
-The native canvas is **1728 × 1080**. Phaser FIT may scale the complete canvas uniformly for the viewport. Do not resize, crop, slice, stretch, edit, or re-export individual PNGs. Native image placement and invisible hit bounds belong in `src/layout.ts`; source-file mapping belongs in `src/art-map.ts`.
+The native canvas is **1728 × 1080**. Phaser FIT may scale the complete canvas uniformly for the viewport. Do not crop, slice, stretch, edit, or re-export the source PNGs. Verification photos are scaled at render time. Native image placement and invisible hit bounds belong in `src/layout.ts`; source-file mapping belongs in `src/art-map.ts`.
 
 Only controls already painted in the images receive hit areas. Do not add custom text, shapes, headers, clock/tray, masks, panels, close/back buttons, or placeholders. Keep the supplied username and password clue visible as drawn. The code fixture agrees with them: username `steve098`, password `dQw4w9WgXcQ`, intended file `the FINAL Assignment v3.pdf`.
 

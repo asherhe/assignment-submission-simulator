@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { artRevision, artSources } from '../src/art-map.ts';
-import { layout, noteClearX, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
+import { layout, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
 // Immutable origin/art@7e112e1 PNG blobs define the presentation. Tests protect
@@ -49,9 +49,8 @@ test('supplied PNGs retain exact bytes and match their mapped dimensions', () =>
     if (source !== artSources['intro-reaction']) {
       assert.deepEqual(source.bounds.slice(2), [source.width, source.height], `${source.file} placement must be native size`);
     }
-    // The native file list and photo grid have a larger scrollable world;
-    // dedicated cameras show them inside the existing painted windows.
-    const scrollable = source.file === 'explorer_list.png' || /^(not_)?grass_/.test(source.file);
+    // Only the file list extends past the canvas and is clipped by a camera.
+    const scrollable = source.file === 'explorer_list.png';
     if (!scrollable) assert.ok(inside(source.bounds, canvas), `${source.file} extends beyond the canvas`);
     assert.equal('crop' in source, false);
   }
@@ -67,12 +66,11 @@ test('the title and laptop art match the fixed canvas and the reaction targets t
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
 });
 
-test('the hand moves right at twice the mouse travel toward the password field', () => {
-  assert.equal(noteOffsetForPointer(size.width), 0);
-  assert.equal(noteOffsetForPointer(0), noteOffscreenX);
-  assert.equal(noteOffsetForPointer(1050) - noteOffsetForPointer(1100), 100);
-  const passwordRight = layout.password[0] + layout.password[2];
-  assert.ok(noteOffsetForPointer(passwordRight) >= noteClearX);
+test('the password note stays visible on the left and moves offscreen to the right', () => {
+  assert.equal(noteOffsetForPointer(0), 0);
+  assert.equal(noteOffsetForPointer(size.width / 2), 0);
+  assert.equal(noteOffsetForPointer(1050) - noteOffsetForPointer(1000), 100);
+  assert.equal(noteOffsetForPointer(size.width), noteOffscreenX);
 });
 
 test('both painted notifications fit inside the browser page', () => {
@@ -101,8 +99,6 @@ test('invisible interaction bounds follow painted fields, buttons, browser contr
   assert.ok(inside(layout.browserReload, [325, 210, 70, 75]));
   assert.equal(layout.tabs.length, 3);
   for (const tab of layout.tabs) assert.ok(inside(tab, [246, 140, 970, 80]));
-  assert.equal(layout.photoTiles.length, 9);
-  layout.photoTiles.forEach((bounds, index) => assert.deepEqual(bounds, [640 + (index % 3) * 500, 425 + Math.floor(index / 3) * 500, 500, 500]));
   assert.ok(inside(layout.noteDismiss, [0, 0, size.width, size.height]));
 });
 
@@ -132,27 +128,15 @@ test('painted explorer rows preserve filenames and scroll to the uniquely intend
 });
 
 
-test('native nine-photo verification world fits its painted viewport through panning', () => {
+test('all nine square photos fit as a fixed 3 × 3 grid inside the painted body', () => {
   assert.deepEqual(artSources['recaptcha-page'].bounds, [246, 140, 1199, 670]);
-  assert.deepEqual(layout.verificationViewport, [640, 425, 400, 320]);
-  assert.deepEqual(layout.verificationContent, [1500, 1500]);
-  assert.equal(verificationPhotos.length, 9);
-  assert.equal(verificationPhotos.filter(photo => photo.grass).length, 5);
-  assert.equal(verificationPhotos.filter(photo => !photo.grass).length, 4);
-  const assets = verificationPhotos.map(photo => photo.asset);
-  assert.equal(new Set(assets).size, 9);
-  const expected = Object.entries(artSources).filter(([, source]) => /^(not_)?grass_/.test(source.file)).map(([id]) => id);
-  assert.deepEqual([...assets].sort(), expected.sort());
-  const [vx, vy, vw, vh] = layout.verificationViewport;
-  const [width, height] = layout.verificationContent;
-  for (const [index, [x, y, w, h]] of layout.photoTiles.entries()) {
-    const source = artSources[verificationPhotos[index].asset];
-    assert.deepEqual(source.bounds, [x, y, w, h]);
-    assert.deepEqual([w, h], [source.width, source.height]);
-    const centerX = x + w / 2, centerY = y + h / 2;
-    const scrollX = Math.max(0, Math.min(width - vw, centerX - vx - vw / 2));
-    const scrollY = Math.max(0, Math.min(height - vh, centerY - vy - vh / 2));
-    assert.ok(centerX - scrollX >= vx && centerX - scrollX <= vx + vw, `photo ${index} horizontal reachability`);
-    assert.ok(centerY - scrollY >= vy && centerY - scrollY <= vy + vh, `photo ${index} vertical reachability`);
+  assert.deepEqual(layout.verificationBody, [640, 425, 400, 320]);
+  assert.equal(layout.photoTiles.length, 9);
+  layout.photoTiles.forEach((tile, i) => {
+    assert.deepEqual(tile, [686 + (i % 3) * 104, 431 + Math.floor(i / 3) * 104, 100, 100]);
+    assert.ok(inside(tile, layout.verificationBody));
+  });
+  for (const { asset } of verificationPhotos) {
+    assert.equal(artSources[asset].width, artSources[asset].height);
   }
 });

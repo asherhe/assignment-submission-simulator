@@ -5,7 +5,14 @@ export const size = Object.freeze({ width: 1728, height: 1080 });
 export const canvasBounds: Rect = [0, 0, size.width, size.height];
 export const screen: Rect = [246, 140, 1199, 670];
 
-// All hit regions are native coordinates of controls painted into the PNGs.
+const verificationBody: Rect = [640, 425, 400, 320];
+const photoSize = 100;
+const photoGap = 4;
+const gridSize = 3 * photoSize + 2 * photoGap;
+const photoLeft = verificationBody[0] + (verificationBody[2] - gridSize) / 2;
+const photoTop = verificationBody[1] + (verificationBody[3] - gridSize) / 2;
+
+// Positions use the same fixed coordinate system as the painted controls.
 export const layout = {
   password: [849, 609, 306, 47] as Rect,
   login: [936, 680, 236, 63] as Rect,
@@ -17,9 +24,12 @@ export const layout = {
   browserBack: [251, 222, 38, 52] as Rect,
   browserReload: [330, 218, 51, 57] as Rect,
   tabs: [[256, 145, 300, 63], [586, 145, 304, 63], [918, 145, 230, 63]] as Rect[],
-  verificationViewport: [640, 425, 400, 320] as Rect,
-  verificationContent: [1500, 1500] as const,
-  photoTiles: Array.from({ length: 9 }, (_, i) => [640 + (i % 3) * 500, 425 + Math.floor(i / 3) * 500, 500, 500] as Rect),
+  verificationBody,
+  photoTiles: Array.from({ length: 9 }, (_, i) => [
+    photoLeft + (i % 3) * (photoSize + photoGap),
+    photoTop + Math.floor(i / 3) * (photoSize + photoGap),
+    photoSize, photoSize,
+  ] as Rect),
   explorerBack: [441, 348, 55, 50] as Rect,
   explorerViewport: [441, 462, 900, 270] as Rect,
   fileContentHeight: 490,
@@ -29,9 +39,8 @@ export const layout = {
 // Leftmost painted pixel of the hand/note overlay, in canvas coordinates.
 const noteLeft = 1002;
 export const noteOffscreenX = size.width - noteLeft;
-export const noteClearX = layout.login[0] + layout.login[2] + 8 - noteLeft;
-const noteAnchorX = layout.password[0] + layout.password[2] + noteClearX / 2 + 12;
+const noteHideStartX = size.width / 2;
 
 export function noteOffsetForPointer(pointerX: number) {
-  return Math.max(0, Math.min(noteOffscreenX, 2 * (noteAnchorX - pointerX)));
+  return Math.max(0, Math.min(noteOffscreenX, 2 * (pointerX - noteHideStartX)));
 }

@@ -1,4 +1,4 @@
-import { canvasBounds, layout, size, type Rect } from './layout.ts';
+import { canvasBounds, size, type Rect } from './layout.ts';
 
 export const artRevision = '7e112e10aa63bc1f49981e50519c256d529e5cc7';
 export const artSources: Record<string, { file: string; width: number; height: number; bounds: Rect }> = {
@@ -15,8 +15,9 @@ export const artSources: Record<string, { file: string; width: number; height: n
   'recaptcha-page': { file: 'recaptcha_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'explorer-base': { file: 'explorer_base.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'explorer-list': { file: 'explorer_list.png', width: 1199, height: 670, bounds: [246, 462, 1199, 670] },
-  ...Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`grass-${i + 1}`, { file: `grass_${i + 1}.png`, width: 500, height: 500, bounds: layout.photoTiles[i * 2] }])),
-  ...Object.fromEntries(Array.from({ length: 4 }, (_, i) => [`clear-${i + 1}`, { file: `not_grass_${i + 1}.png`, width: 500, height: 500, bounds: layout.photoTiles[i * 2 + 1] }])),
+  // The randomized verification grid supplies each photo's render bounds.
+  ...Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`grass-${i + 1}`, { file: `grass_${i + 1}.png`, width: 500, height: 500, bounds: [0, 0, 500, 500] }])),
+  ...Object.fromEntries(Array.from({ length: 4 }, (_, i) => [`clear-${i + 1}`, { file: `not_grass_${i + 1}.png`, width: 500, height: 500, bounds: [0, 0, 500, 500] }])),
 };
 
 export function artSlot(asset: string, bounds = artSources[asset].bounds) { return { asset, bounds }; }

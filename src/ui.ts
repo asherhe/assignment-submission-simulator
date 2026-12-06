@@ -95,6 +95,24 @@ export class UI {
     return control;
   }
 
+  photoChoice(slot: { asset: string; bounds: Rect }, toggle: () => void) {
+    this.image(slot, 'cover'); // Square source photos fit the square tiles without cropping.
+    const [x, y, w, h] = slot.bounds;
+    const outline = this.add(this.scene.add.rectangle(x + 2, y + 2, w - 4, h - 4)
+      .setOrigin(0).setVisible(false));
+    const check = this.add(this.scene.add.graphics().setPosition(x + w - 14, y + 14).setVisible(false));
+    check.fillStyle(0x1769d1).fillCircle(0, 0, 11);
+    check.lineStyle(2, 0xffffff).beginPath().moveTo(-5, 0).lineTo(-1, 4).lineTo(6, -4).strokePath();
+    let selected = false;
+    let focused = false;
+    const redraw = () => {
+      outline.setStrokeStyle(3, focused ? 0x101014 : 0x1769d1).setVisible(selected || focused);
+      check.setVisible(selected);
+    };
+    this.hit(slot.bounds, toggle).focus = value => { focused = value; redraw(); };
+    return (value: boolean) => { selected = value; redraw(); };
+  }
+
   field(bounds: Rect, options: { label: string; type?: string; maxLength: number; enter: (value: string) => void }) {
     const node = document.createElement('input');
     node.className = 'game-input';
@@ -147,7 +165,7 @@ export class UI {
   }
 
   progress([x, y, w, h]: Rect) {
-    // These are the sole live graphics, contained by the already-painted bar.
+    // Keep the live progress graphics inside the already-painted bar.
     // There is no generated trough, border, label, or feedback outside it.
     const fill = this.add(this.scene.add.rectangle(x, y, w, h, 0x9bc53d).setOrigin(0).setVisible(false));
     const status = this.add(this.scene.add.text(x, y, '', {

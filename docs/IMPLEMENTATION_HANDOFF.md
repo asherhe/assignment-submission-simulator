@@ -5,10 +5,10 @@ This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PN
 ## Rendering contract
 
 - Keep Phaser + TypeScript + Vite. Use a **1728 × 1080 native design canvas** with uniform whole-canvas FIT/centering for the viewport.
-- Preserve every supplied PNG byte and dimension. Render gameplay art at native size. The opening title fits without stretching, and the reaction uses a centered cover scale clipped by the canvas. Do not edit or re-export the source images.
+- Preserve every supplied PNG byte and dimension. Render gameplay art at native size except for the verification grid, whose photos scale uniformly to fit. The opening title fits without stretching, and the reaction uses a centered cover scale clipped by the canvas. Do not edit or re-export the source images.
 - Do not add visible text, shapes, headers, prompts, masks, dimmers, trays, clocks, close/back buttons, panels, or placeholders that are absent from the images. Use invisible hit areas over painted controls.
 - The only typed field is the native password input positioned inside the painted password field. Transfer/progress/final-result text may occupy only the existing painted assignment bar. Do not replace painted labels with invented labels or add a late label over the painted Submit button.
-- Keep native inputs aligned through canvas movement and resize. Keep the password input visible and in plain text while the note is onscreen. Remove the input when verification opens.
+- Keep native inputs aligned through canvas movement and resize. Keep the password input active while the note is onscreen. Reveal the text on the left and conceal it on the right without masking or clearing it. Remove the input when verification opens.
 - Keep the laptop border decorative and noninteractive. Render the supplied browser/page images in their native composition and layering.
 
 ## Current flow and interactions
@@ -17,7 +17,7 @@ This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PN
 | --- | --- |
 | Title / cutscene | Fit `title_screen.png` to the fixed 16:10 canvas without stretching until the player clicks the title screen or presses a key. Show the default page inside the laptop, pop up the two painted notifications in order, show the surprised face across the canvas without the bezel, then open Login and start the run clock. Outside of the cutscene, painted browser tabs select the local default/login pages; the assignment tab is available only after authentication. |
 | Login / note | Keep the username painted in the image (`steve098`). Automatically slide the original password-note PNG in from the right on entering Login or reopening the note. As the mouse moves left toward the password field, the hand moves right at twice the horizontal travel. Clicking the note or pressing Escape dismisses it. Clicking the painted Password label reopens it. No added Close button, paper masks, or code-drawn password clue. The password fixture matches the visible note exactly: `dQw4w9WgXcQ`. Wrong attempts recover in place. Password Enter and the painted Login button confirm. |
-| Photo verification | Render the whole original `recaptcha_page.png` and its painted prompt “Touch all images of grass:”. Place the nine original 500 × 500 photos in a native 3 × 3 scroll world. Arrow keys or the wheel pan horizontally/vertically through the existing blank photo body. Clicking grass replaces that photo with an already-supplied non-grass PNG; clicking a clear photo does nothing. Clearing all five grass photos opens the assignment automatically. Do not add a code-drawn prompt, frame, Verify/Cancel button, selection outline, or answer labels. The underlying login/browser art remains unchanged, its native input is removed during verification, and no hits pass through the overlay. |
+| Photo verification | Render the whole original `recaptcha_page.png` and its painted prompt “Touch all images of grass:”. Shuffle the nine original photos into a fully visible 3 × 3 grid. Click a tile or use Tab and Enter to toggle its checkmark. Selecting all five grass photos and no others opens the assignment automatically without a Verify button. The underlying login/browser art remains unchanged, its native input is removed during verification, and no hits pass through the overlay. |
 | Assignment / file picker | Use the original assignment image and its painted Choose File and Submit controls. Choose File opens the supplied explorer base and list images. Clicking a painted file row chooses and opens that file directly: there is no separate Open/Cancel button or added selection highlight. The painted explorer Back arrow cancels and returns to the assignment. Wheel or Up/Down scrolls the native list through the existing painted window body. The intended fictional file is row 6, `the FINAL Assignment v3.pdf`, modified `04/20 15:47`; the similarly named FINALFINAL row is older (`12:36`). A wrong row returns to the assignment with `Wrong file` only inside the existing painted bar. Do not invent a browser/system file dialog, extra arrows, scrollbar, or file-picker panel. |
 | Upload | Clicking the intended local fictional file row starts the existing simulated transfer. Keep passive completion, click boosts within the painted transfer-bar region, progress clamping, and recovery guards. Transfer feedback stays inside that bar. Upload completion does not submit or freeze the run. |
 | Submit / result | Only the separate painted Submit control can finalize a completed valid upload. Compute elapsed time and on-time/late status once; midnight permits late submission. The only final-result display is text inside the existing bar, such as `Submitted · ON TIME/LATE · elapsed`. Keep the painted Submit label unchanged. No new receipt page or result panel. |
@@ -25,13 +25,7 @@ This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PN
 
 ## Painted verification geometry
 
-The complete `recaptcha_page.png` (1199 × 670) is placed at `(246,140)`. Its existing blank photo body is the viewport `(640,425,400,320)`. A **1500 × 1500** native scroll world holds nine **500 × 500** PNGs, in row-major order:
-
-1. `grass_1.png`, `not_grass_1.png`, `grass_2.png`
-2. `not_grass_2.png`, `grass_3.png`, `not_grass_3.png`
-3. `grass_4.png`, `not_grass_4.png`, `grass_5.png`
-
-Arrow keys and wheel input pan the camera horizontally and vertically so all photo areas are reachable. The viewport is the body already painted in the original frame; it clips the view without cropping, resizing, or editing any source PNG. The painted prompt is not replaced or duplicated in code. Each grass choice replaces that image with an already-supplied clear photo. After all five grass images are cleared, the assignment opens without an invented Verify action. These verification photos live under `assets/recaptcha/` in the pinned branch; six-digit 2FA remains removed.
+The complete `recaptcha_page.png` (1199 × 670) is placed at `(246,140)`. The nine photos are independently shuffled for each challenge and displayed as 100 × 100 tiles with 4-pixel gutters, centered in the painted body `(640,425,400,320)`. No panning or source image changes are needed.
 
 ## Painted explorer geometry
 
@@ -52,7 +46,7 @@ No `plan.md` exists in this repository. This handoff is the active implementatio
 - [x] Verify all 19 PNGs match pinned source bytes and native dimensions and appear in the supported flow.
 - [x] Verify only the PNGs and the permitted password/bar content are visible; no invented UI appears during gameplay.
 - [x] Test painted tabs/back/reload, note dismiss/reopen, wrong-password recovery, Enter, text editing, and input focus at multiple viewport sizes.
-- [x] Exercise the original painted verification page, native 3 × 3 scroll world in both axes, clear-photo clicks, grass replacement, automatic assignment entry after five grass choices, and overlay/input isolation.
+- [ ] Manually exercise the shuffled 3 × 3 grid, selection and deselection, automatic completion with exactly five grass choices, and overlay/input isolation.
 - [x] Exercise the actual painted explorer selection/recovery controls and intended-file transfer.
 - [x] Verify passive upload, boosts, separate Submit, on-time and late result, duplicate guards, and replay cleanup.
 - [x] Confirm no score-storage writes occur in the current runtime and existing saved data remains untouched.

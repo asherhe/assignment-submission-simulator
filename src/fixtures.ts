@@ -25,3 +25,12 @@ const clear = (n: number) => ({ asset: `clear-${n}`, grass: false });
 export const verificationPhotos = [
   grass(1), clear(1), grass(2), clear(2), grass(3), clear(3), grass(4), clear(4), grass(5),
 ];
+
+export function shuffleVerificationPhotos(random = Math.random) {
+  const photos = [...verificationPhotos];
+  for (let i = photos.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [photos[i], photos[j]] = [photos[j], photos[i]];
+  }
+  return photos;
+}

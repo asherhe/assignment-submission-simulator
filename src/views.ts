@@ -1,6 +1,6 @@
 import { artSlot } from './art-map.ts';
 import { layout } from './layout.ts';
-import { target } from './fixtures.ts';
+import { shuffleVerificationPhotos, target } from './fixtures.ts';
 import { duration } from './run.ts';
 import type { Laptop } from './laptop.ts';
 import type { UI } from './ui.ts';
@@ -51,11 +51,21 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       ui.hit(layout.passwordLabel, () => game.openNote());
       return;
     }
-    case 'verification':
+    case 'verification': {
       ui.image(artSlot('portal-login'));
       ui.image(artSlot('browser-frame'));
       ui.image(artSlot('recaptcha-page'));
+      const photos = shuffleVerificationPhotos();
+      const selected = new Set<number>();
+      photos.forEach((photo, index) => {
+        const updateTile = ui.photoChoice(artSlot(photo.asset, layout.photoTiles[index]), () => {
+          if (!selected.delete(index)) selected.add(index);
+          updateTile(selected.has(index));
+          if (photos.every((item, i) => item.grass === selected.has(i))) game.finishVerification();
+        });
+      });
       return;
+    }
     case 'downloads':
       ui.image(artSlot('explorer-base'));
       ui.hit(layout.explorerBack, () => game.go('assignment'));
