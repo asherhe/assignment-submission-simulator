@@ -1,3 +1,24 @@
-# Drop production PNGs here
+# Installed PNG specification
 
-Use the exact asset IDs in the art catalog as lowercase PNG filenames. See `src/layout.ts` for the 960 × 540 placement, control bounds, and text anchors. Missing or failed images are replaced in-game with Phaser shapes and live labels. Do not put placeholder PNGs in this folder.
+Art is pinned to `9bf904f77d571aba396d97ae7556127819c26cf0` for this integration pass. All **18 PNGs** retain their source bytes, original dimensions, painted text, and composition.
+
+| Files | Native dimensions | Placement / use |
+| --- | --- | --- |
+| `laptop_overlay.png`, `password_note.png` | 1728 × 1080 | Whole overlays at `(0,0)` |
+| `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
+| `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
+| `explorer_list.png` | 1199 × 670 | Native list at `(441,462)` inside painted body `(441,462,875,270)` |
+| `shocked_man.png` | 930 × 529 | Original reaction drawing |
+| `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Two-photo verification at `(300,245)` and `(825,245)` |
+
+The design canvas is **1728 × 1080**. Every image renders whole at native size: no source crops, bezel slicing, stretching, per-image resizing, editing, or re-exporting. Phaser FIT uniformly scales the entire canvas for the viewport.
+
+`src/art-map.ts` maps source files; `src/layout.ts` records native placement and invisible hit areas over painted controls. The current flow uses no custom headings, chat, tray/clock, masks, prompts, panels, close/back buttons, placeholder graphics, receipt page, or leaderboard UI. Only the native password input inside its drawn field and transfer/result content inside the drawn assignment bar are code-rendered visible content.
+
+The password note appears in its original composition and hides the blocked native field. Click its paper or press Escape to dismiss; click the painted Password label to reopen. Painted browser controls handle navigation and replay. The intended filename and credential fixtures match the literal art: `the FINAL Assignment v3.pdf`, username `steve098`, password `dQw4w9WgXcQ`.
+
+All files and interactions are fictional. No real authentication, system file picker, uploads, backend, or external navigation occurs. See [the current plan](../../docs/IMPLEMENTATION_HANDOFF.md) for behavior and [the source inventory](../../docs/ART_CATALOG.md) for original paths.
+
+## Painted file-picker interaction
+
+The native list scrolls by wheel or Up/Down through the existing painted body. Camera viewport clipping keeps it inside that window; no source PNG crop or resize occurs. Its 490-pixel content has 220 pixels of scroll travel in the 270-pixel viewport. Click a painted row to choose/open it directly, or use the painted explorer Back arrow to cancel. There are no added Open/Cancel buttons, selection highlight, arrows, or scrollbar. Row 6, `the FINAL Assignment v3.pdf` (`04/20 15:47`), is the intended file.

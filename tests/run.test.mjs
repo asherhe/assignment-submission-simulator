@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { captcha, codes, files, rules, target } from '../src/fixtures.ts';
-import { authCode, clock, duration, Run, TeacherRegister } from '../src/run.ts';
+import { captcha, files, rules, target } from '../src/fixtures.ts';
+import { clock, duration, Run, TeacherRegister } from '../src/run.ts';
 
 function onAssignment(start = 100) {
   const run = new Run();
@@ -48,14 +48,10 @@ test('wrong files and canceled uploads cannot be submitted, and boosts clamp at 
   assert.equal(run.submit(50_000)?.late, false);
 });
 
-test('CAPTCHA queues end in clear tiles and auth codes rotate exactly at expiry', () => {
+test('CAPTCHA queues end in clear tiles and files begin in name order', () => {
   assert.equal(captcha.length, 9);
   assert.ok(captcha.some((queue) => queue.length > 2));
   for (const queue of captcha) assert.deepEqual(queue.map((tile) => tile.grass), [...Array(queue.length - 1).fill(true), false]);
-  assert.equal(authCode(0).code, '083917');
-  assert.equal(authCode(rules.firstCodeMs - 1).remaining, 1);
-  assert.deepEqual(authCode(rules.firstCodeMs), { code: codes[1], remaining: rules.codeMs });
-  assert.equal(authCode(rules.firstCodeMs + rules.codeMs).code, codes[2]);
   const names = files.map((file) => file.name);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
 });

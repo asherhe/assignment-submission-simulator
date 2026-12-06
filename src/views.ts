@@ -1,11 +1,12 @@
 import { copy } from './copy.ts';
-import { account, bookmarks, captcha, courses, dashboard, files, portal, rules, target } from './fixtures.ts';
+import { account, bookmarks, captcha, files, portal, rules, target } from './fixtures.ts';
 import { layout, plates, tileSlot, type Slot } from './layout.ts';
 import type { Laptop } from './laptop.ts';
-import { authCode, clock, duration } from './run.ts';
+import { clock, duration } from './run.ts';
 import { colors, type UI } from './ui.ts';
+import { reactionSlot } from './art-map.ts';
 
-export type Beat = 'intro' | 'bookmarks' | 'login' | 'captcha' | 'auth' | 'dashboard' | 'courses' | 'course'
+export type Beat = 'intro' | 'bookmarks' | 'login' | 'captcha'
   | 'assignment' | 'downloads' | 'upload' | 'ready' | 'receipt' | 'board' | 'dead';
 type Controller = {
   label: string;
@@ -17,33 +18,53 @@ const backTo = (beat: Beat) => (game: Laptop) => () => game.go(beat);
 
 function page(ui: UI, plate: Slot, title: string, subtitle = '') {
   const art = ui.slot(plate);
-  ui.text(...layout.title, title, { size: 28, bold: true });
-  if (subtitle) ui.text(...layout.subtitle, subtitle, { color: colors.muted });
+  const paper = art && plate.asset === 'bookmarks-panel';
+  if (paper) ui.box([282, 326, 1100, 112], 0xffffff);
+  ui.text(...layout.title, title, { size: 24, bold: true, color: paper ? '#172033' : colors.text });
+  if (subtitle) ui.text(...layout.subtitle, subtitle, { size: 14, color: paper ? '#35445b' : colors.muted });
   return art;
 }
 
 function loginPlate(ui: UI) {
-  const art = page(ui, plates.login, 'Campus single sign-on', copy.loginHint);
-  ui.text(109, 180, 'Username', { size: 14, bold: true });
-  if (!art) ui.box(layout.userField, 0x0b1527).setStrokeStyle(1, colors.edge);
-  ui.text(119, 208, account.username, { color: colors.muted, size: 17 });
-  ui.text(109, 249, 'Password', { size: 14, bold: true });
+  const art = ui.slot(plates.login);
+  if (art) {
+    ui.box(layout.loginLabelsMask, 0xffffff);
+    ui.box(layout.userField, 0xffffff);
+    ui.box(layout.password, 0xffffff);
+    ui.box(layout.loginButtonMask, 0xb2e91a);
+  } else {
+    ui.box(layout.userField, 0x0b1527).setStrokeStyle(1, colors.edge);
+  }
+  const ink = art ? '#172033' : colors.text;
+  ui.text(...layout.loginTitle, 'Sign in', { size: 18, bold: true, color: ink, wrap: 170 });
+  ui.text(...layout.loginHint, copy.loginHint, { size: 12, color: ink, wrap: 170 });
+  ui.text(...layout.userLabel, 'Username', { size: 14, bold: true, color: ink });
+  ui.text(...layout.userValue, account.username, { color: art ? '#172033' : colors.muted, size: 16 });
+  ui.text(...layout.passwordLabel, 'Password', { size: 14, bold: true, color: ink });
   return art;
 }
 
 function inactiveLogin(ui: UI) {
-  if (!loginPlate(ui)) ui.box(layout.password, 0x0b1527).setStrokeStyle(1, colors.edge);
-  ui.text(119, 277, '•••••••', { color: colors.muted });
-  ui.box(layout.login, colors.accent);
-  ui.text(138, 334, 'Sign in', { bold: true, color: colors.muted });
+  const art = loginPlate(ui);
+  if (!art) ui.box(layout.password, 0x0b1527).setStrokeStyle(1, colors.edge);
+  ui.text(layout.password[0] + 14, layout.password[1] + 4, '•••••••', { color: art ? '#172033' : colors.muted });
+  if (!art) ui.box(layout.login, colors.accent);
+  ui.text(layout.login[0] + 42, layout.login[1] + 13, 'Sign in', { bold: true, color: art ? '#172033' : colors.muted });
   ui.box(layout.page, 0x060a14, 0.76);
 }
 
 function assignmentPlate(game: Laptop, ui: UI) {
-  const art = page(ui, plates.assignment, target.title, 'Systems for Beginners   /   Due today, 11:59 PM');
-  ui.text(86, 190, copy.assignmentHint, { size: 17 });
+  const art = ui.slot(plates.assignment);
+  const ink = art ? '#172033' : colors.text;
+  if (art) ui.box(layout.assignmentAttachmentMask, 0xffffff);
+  ui.text(...layout.assignmentTitle, target.title, { size: 24, bold: true, color: ink });
+  ui.text(...layout.assignmentDue, 'Systems for Beginners · Due today, 11:59 PM', { size: 10, color: ink });
   const attachment = files.find((file) => file.id === game.run.selectedFileId);
-  ui.text(86, 230, `Attachment: ${attachment?.name ?? 'none'}`, { color: colors.muted });
+  ui.text(...layout.assignmentAttachment, `Attachment:\n${attachment?.name ?? 'none'}`, { size: 12, color: ink, wrap: 540 });
+  if (art) {
+    ui.box(layout.chooseMask, 0xffffff);
+    ui.box(layout.submitMask, 0xb2e91a);
+  }
   return art;
 }
 
@@ -57,8 +78,9 @@ export const beats: Record<Beat, Controller> = {
   intro: {
     label: 'Bramble OS  /  Desktop',
     draw(game, ui) {
-      ui.text(86, 115, copy.introTitle, { size: 30, bold: true });
-      ui.text(86, 154, copy.introSubtitle, { color: colors.muted });
+      ui.slot(reactionSlot);
+      ui.text(...layout.introTitle, copy.introTitle, { size: 26, bold: true, color: '#172033' });
+      ui.text(...layout.introSubtitle, copy.introSubtitle, { size: 14, color: '#172033' });
       const advance = () => { if (game.beat === 'intro') game.go('bookmarks'); };
       game.skipWith(advance);
       game.bubble(ui, layout.introChat[0], 0, true);
@@ -70,10 +92,10 @@ export const beats: Record<Beat, Controller> = {
   bookmarks: {
     label: 'Bramble Browser  /  New tab',
     draw(game, ui) {
-      const art = page(ui, plates.bookmarks, 'Bookmarks', copy.bookmarkHint);
+      page(ui, plates.bookmarks, 'Bookmarks', copy.bookmarkHint);
       bookmarks.forEach((bookmark, i) => ui.button(layout.bookmarkRows[i], bookmark, () => {
         if (bookmark === portal) game.go('login'); else game.dead(bookmark, 'bookmarks');
-      }, { art, left: true }));
+      }, { left: true }));
     },
   },
   login: {
@@ -81,7 +103,7 @@ export const beats: Record<Beat, Controller> = {
     draw(game, ui) {
       const art = loginPlate(ui);
       let failures = 0;
-      const status = ui.text(...layout.loginStatus, '', { color: colors.warning, size: 14 });
+      const status = ui.text(...layout.loginStatus, '', { color: art ? '#9b2c18' : colors.warning, size: 12, wrap: 1040 });
       const confirm = (value: string) => {
         if (value === account.password) { game.go('captcha'); return; }
         failures++;
@@ -89,8 +111,8 @@ export const beats: Record<Beat, Controller> = {
         field.focus();
         field.select();
       };
-      const field = ui.field(layout.password, { label: 'Fictional portal password', type: 'password', maxLength: 40, art, enter: confirm });
-      ui.button(layout.login, 'Sign in', () => confirm(field.value), { art, primary: true });
+      const field = ui.field(layout.password, { label: 'Fictional portal password', type: 'password', maxLength: 40, art, color: art ? '#172033' : colors.text, enter: confirm });
+      ui.button(layout.login, 'Sign in', () => confirm(field.value), { art, color: art ? '#172033' : colors.text, primary: true });
     },
   },
   captcha: {
@@ -98,8 +120,8 @@ export const beats: Record<Beat, Controller> = {
     draw(game, ui) {
       inactiveLogin(ui);
       const art = ui.slot(plates.captcha);
-      ui.text(301, 117, copy.captchaPrompt, { size: 22, bold: true });
-      const status = ui.text(301, 349, copy.captchaHint, { size: 12, color: colors.muted });
+      ui.text(...layout.captchaTitle, copy.captchaPrompt, { size: 20, bold: true, wrap: 300 });
+      const status = ui.text(...layout.captchaStatus, copy.captchaHint, { size: 12, color: colors.muted, wrap: 290 });
       const state = captcha.map(() => ({ position: 0, changing: false }));
       const busy = () => state.some((tile) => tile.changing);
       const containsGrass = () => state.some((tile, i) => captcha[i][tile.position].grass);
@@ -133,87 +155,22 @@ export const beats: Record<Beat, Controller> = {
       ui.button(layout.captchaBack, 'Cancel', () => game.go('login'), { art, size: 13 });
       const verify = ui.button(layout.verify, 'Verify', () => {
         if (containsGrass()) status.setText(copy.captchaError).setColor(colors.warning);
-        else game.go('auth');
+        else {
+          game.run.courseId = target.course;
+          game.run.assignmentId = target.assignment;
+          game.go('assignment');
+        }
       }, { art, size: 13, primary: true, enabled: () => !busy() });
     },
   },
-  auth: {
-    label: 'Bramble College  /  Sign in', modal: true,
-    draw(game, ui) {
-      inactiveLogin(ui);
-      ui.box(layout.auth, colors.panel).setStrokeStyle(1, colors.edge);
-      ui.text(300, 123, 'Two-step verification', { size: 22, bold: true });
-      ui.text(300, 173, 'Enter the current', { size: 13 });
-      ui.text(300, 192, 'six-digit code.', { size: 13 });
-      ui.slot(plates.phone, { color: 0x293f62 });
-      ui.text(557, 196, 'Bramble Auth', { size: 15, bold: true, align: 'center' });
-      const code = ui.text(557, 231, '', { size: 33, mono: true, bold: true, align: 'center' });
-      const countdown = ui.text(557, 288, '', { size: 14, mono: true, align: 'center' });
-      const status = ui.text(300, 373, '', { size: 13, color: colors.warning });
-      const start = game.now();
-      const getCode = (now: number) => authCode(now - start);
-      const confirm = (value: string) => {
-        if (value === getCode(game.now()).code) { game.go('dashboard'); return; }
-        status.setText(value.length < 6 ? copy.codeIncomplete : copy.codeError);
-        field.focus();
-        field.select();
-      };
-      const field = ui.field(layout.codeField, { label: 'Fictional six-digit code', digits: true, mono: true, maxLength: 6, enter: confirm });
-      ui.button(layout.confirmCode, 'Confirm code', () => confirm(field.value), { size: 14, primary: true });
-      ui.button(layout.authBack, 'Back to sign in', () => game.go('login'), { size: 13 });
-      const tick = (now: number) => {
-        const current = getCode(now);
-        code.setText(current.code);
-        countdown.setText(`New code in ${(Math.ceil(current.remaining / 100) / 10).toFixed(1)}s`).setColor(current.remaining < 1000 ? colors.warning : colors.text);
-      };
-      tick(start);
-      return tick;
-    },
-  },
-  dashboard: {
-    label: 'Bramble College  /  Student home',
-    draw(game, ui) {
-      const art = page(ui, plates.dashboard, 'Student dashboard', copy.dashboardHint);
-      dashboard.forEach((item, i) => ui.button(layout.tilesDashboard[i], item, () => {
-        if (item === 'Courses') game.go('courses'); else game.dead(item, 'dashboard');
-      }, { art, size: 19, left: true }));
-    },
-  },
-  courses: {
-    label: 'Bramble College  /  Courses', back: backTo('dashboard'),
-    draw(game, ui) {
-      const art = page(ui, plates.courses, 'Your courses', copy.courseHint);
-      courses.forEach((course, i) => ui.button(layout.courseRows[i], course.title, () => {
-        game.run.courseId = course.id;
-        game.go('course');
-      }, { art, left: true }));
-    },
-  },
-  course: {
-    label: 'Bramble College  /  Course assignments', back: backTo('courses'),
-    draw(game, ui) {
-      const course = courses.find((entry) => entry.id === game.run.courseId)!;
-      const art = page(ui, plates.course, course.title, 'Assignments');
-      course.assignments.forEach((assignment, i) => {
-        const correct = course.id === target.course && assignment.id === target.assignment;
-        const bounds = layout.courseRows[i];
-        ui.button(bounds, assignment.title, () => {
-          if (!correct) { game.dead(assignment.title, 'course'); return; }
-          game.run.assignmentId = assignment.id;
-          game.go(game.run.uploadedFileId === target.file ? 'ready' : 'assignment');
-        }, { art, left: true });
-        ui.text(bounds[0] + bounds[2] - 14, bounds[1] + 16, assignment.due, { align: 'right', color: correct ? colors.warning : colors.muted, size: 14 });
-      });
-    },
-  },
   assignment: {
-    label: 'Bramble College  /  Hand in assignment', back: backTo('course'),
+    label: 'Bramble College  /  Hand in assignment',
     draw(game, ui) {
       const art = assignmentPlate(game, ui);
-      ui.button(layout.choose, 'Choose File…', () => game.go('downloads'), { art, primary: true });
-      ui.button(layout.submit, 'Submit', () => {}, { art, enabled: () => false });
-      ui.text(286, 276, game.assignmentStatus, { size: 15, color: colors.warning, wrap: 572 });
-      ui.text(286, 350, copy.assignmentBlocked, { size: 14, color: colors.muted });
+      ui.button(layout.choose, 'Choose File…', () => game.go('downloads'), { art, color: art ? '#172033' : colors.text, primary: true });
+      ui.button(layout.submit, 'Submit', () => {}, { art, color: art ? '#172033' : colors.text, enabled: () => false });
+      ui.text(...layout.assignmentStatus, game.assignmentStatus || copy.assignmentHint, { size: 12, color: art ? '#172033' : colors.warning, wrap: 650 });
+      ui.text(...layout.assignmentReady, copy.assignmentBlocked, { size: 12, color: art ? '#172033' : colors.muted, wrap: 710 });
     },
   },
   downloads: {
@@ -222,9 +179,9 @@ export const beats: Record<Beat, Controller> = {
       assignmentPlate(game, ui);
       ui.box(layout.page, 0x060a14, 0.76);
       const art = ui.slot(plates.downloads);
-      ui.text(167, 113, 'Downloads', { size: 23, bold: true });
-      ui.text(181, 154, 'Name ↑', { size: 13, bold: true });
-      ui.text(778, 154, 'Date Modified', { size: 13, bold: true, align: 'right' });
+      ui.text(...layout.downloadsTitle, 'Downloads', { size: 23, bold: true });
+      ui.text(...layout.fileNameHeader, 'Name ↑', { size: 13, bold: true });
+      ui.text(...layout.fileDateHeader, 'Date Modified', { size: 13, bold: true, align: 'right' });
       let selection: string | undefined;
       const fileButtons = files.map((file, i) => {
         const bounds = layout.fileRows[i];
@@ -233,10 +190,10 @@ export const beats: Record<Beat, Controller> = {
           fileButtons.forEach((entry) => entry.refresh());
           open.refresh();
         }, { art, size: 14, left: true, selected: () => selection === file.id });
-        ui.text(778, bounds[1] + 7, file.modified, { mono: true, align: 'right', size: 13, color: colors.muted });
+        ui.text(layout.fileDateX, bounds[1] + 5, file.modified, { mono: true, align: 'right', size: 13, color: colors.muted });
         return button;
       });
-      ui.button(layout.fileCancel, 'Cancel', () => game.go('assignment'), { art, size: 14 });
+      ui.button(layout.fileCancel, 'Cancel', () => game.go(game.run.uploadedFileId === target.file ? 'ready' : 'assignment'), { art, size: 14 });
       const open = ui.button(layout.fileOpen, 'Open', () => {
         if (!selection) return;
         if (game.run.selectFile(selection, game.now())) {
@@ -247,7 +204,7 @@ export const beats: Record<Beat, Controller> = {
           game.go('assignment');
         }
       }, { art, primary: true, size: 14, enabled: () => !!selection });
-      ui.text(167, 370, copy.pickerHint, { size: 13, color: colors.muted });
+      ui.text(...layout.pickerHint, copy.pickerHint, { size: 13, color: colors.muted });
     },
   },
   upload: {
@@ -256,12 +213,12 @@ export const beats: Record<Beat, Controller> = {
       assignmentPlate(game, ui);
       ui.box(layout.page, 0x060a14, 0.76);
       const art = ui.slot(plates.upload);
-      ui.text(218, 134, 'Uploading your PDF…', { size: 24, bold: true });
-      ui.text(480, 184, copy.uploadHint, { align: 'center', size: 15 });
+      ui.text(...layout.uploadTitle, 'Uploading your PDF…', { size: 24, bold: true });
+      ui.text(...layout.uploadHint, copy.uploadHint, { align: 'center', size: 15 });
       if (!art) ui.box(layout.uploadBar, 0x0a1324).setStrokeStyle(1, colors.edge);
       const bar = ui.box(layout.uploadBar, 0x72cba8).setScale(0, 1);
-      const label = ui.text(480, 245, '', { size: 23, bold: true, mono: true, align: 'center' });
-      const feedback = ui.text(480, 285, copy.uploadPassive, { size: 14, align: 'center', color: colors.muted });
+      const label = ui.text(...layout.uploadPercent, '', { size: 23, bold: true, mono: true, align: 'center' });
+      const feedback = ui.text(...layout.uploadFeedback, copy.uploadPassive, { size: 14, align: 'center', color: colors.muted });
       let boostUntil = 0;
       const boost = ui.button(layout.uploadBoost, '', () => {
         const now = game.now();
@@ -283,13 +240,14 @@ export const beats: Record<Beat, Controller> = {
     },
   },
   ready: {
-    label: 'Bramble College  /  Hand in assignment', back: backTo('course'),
+    label: 'Bramble College  /  Hand in assignment',
     draw(game, ui) {
       const art = assignmentPlate(game, ui);
-      ui.text(86, 275, copy.uploadReady, { size: 16, color: colors.success });
+      ui.button(layout.choose, 'Choose File…', () => game.go('downloads'), { art, color: art ? '#172033' : colors.text });
+      ui.text(...layout.assignmentReady, copy.uploadReady, { size: 12, color: art ? '#172033' : colors.success, wrap: 710 });
       const submit = ui.button(layout.submit, 'Submit', () => {
         if (game.run.submit(game.now())) game.go('receipt');
-      }, { art, primary: true });
+      }, { art, color: art ? '#172033' : colors.text, primary: true });
       const tick = (now: number) => submit.text.setText(game.run.isLate(now) ? 'Submit Late' : 'Submit');
       tick(game.now());
       return tick;
@@ -300,12 +258,12 @@ export const beats: Record<Beat, Controller> = {
     draw(game, ui) {
       const result = game.run.result!;
       const art = page(ui, plates.receipt, 'Submission receipt', copy.receiptSubtitle);
-      ui.text(86, 186, result.late ? copy.receiptLate : copy.receiptOnTime, {
+      ui.text(...layout.receiptStatus, result.late ? copy.receiptLate : copy.receiptOnTime, {
         size: 19, bold: true, color: result.late ? colors.warning : colors.success,
       });
-      ui.text(86, 222, `Completed ${clock(result.elapsedMs)}    /    Elapsed ${duration(result.elapsedMs)}`, { mono: true });
-      ui.text(86, 255, 'Display name (optional)', { size: 14, bold: true });
-      const status = ui.text(86, 321, game.scoreStatus, { size: 13, color: colors.muted });
+      ui.text(...layout.receiptTime, `Completed ${clock(result.elapsedMs)}    /    Elapsed ${duration(result.elapsedMs)}`, { mono: true });
+      ui.text(...layout.nameLabel, 'Display name (optional)', { size: 14, bold: true });
+      const status = ui.text(...layout.scoreStatus, game.scoreStatus, { size: 13, color: colors.muted });
       const save = (value: string) => {
         const outcome = game.register.save(game.run, value);
         if (outcome === 'empty') { status.setText(copy.nameBlank); field.focus(); return; }
@@ -316,9 +274,11 @@ export const beats: Record<Beat, Controller> = {
         saveButton.refresh();
       };
       const field = ui.field(layout.nameField, { label: 'Optional leaderboard display name', maxLength: rules.nameLimit, art, enter: save });
+      field.value = game.run.displayName;
+      field.addEventListener('input', () => { game.run.displayName = field.value; });
       field.disabled = game.run.scoreSaved;
       const saveButton = ui.button(layout.save, 'Save score', () => save(field.value), { art, primary: true, enabled: () => !game.run.scoreSaved });
-      ui.button(layout.register, 'Teacher register', () => game.go('board'), { art });
+      ui.button(layout.register, 'Teacher register', () => game.go('board'), { art, size: 12 });
       ui.button(layout.replay, 'Play again', () => game.replay(), { art });
     },
   },
@@ -326,14 +286,14 @@ export const beats: Record<Beat, Controller> = {
     label: 'Bramble College  /  Teacher view', back: backTo('receipt'),
     draw(game, ui) {
       const art = page(ui, plates.board, 'Teacher submission register', copy.boardHint);
-      const columns = [98, 165, 436, 603, 759] as const;
-      ['Rank', 'Display name', 'Finished at', 'Elapsed', 'Status'].forEach((title, i) => ui.text(columns[i], 174, title, { size: 12, bold: true }));
+      const columns = layout.boardColumns;
+      ['Rank', 'Display name', 'Finished at', 'Elapsed', 'Status'].forEach((title, i) => ui.text(columns[i], layout.boardHeaderY, title, { size: 12, bold: true }));
       const rowLabels = layout.boardRows.map((bounds, i) => {
         if (!art) ui.box(bounds, i % 2 ? 0x20314f : 0x263955);
         return columns.map((x, col) => ui.text(x, bounds[1] + 3, '', { size: 13, mono: col === 2 || col === 3 }));
       });
-      const hint = ui.text(295, 388, '', { size: 13, color: colors.muted });
-      if (!game.register.rows.length) ui.text(98, 225, copy.boardEmpty, { color: colors.muted });
+      const hint = ui.text(...layout.boardHint, '', { size: 13, color: colors.muted });
+      if (!game.register.rows.length) ui.text(...layout.boardEmpty, copy.boardEmpty, { color: colors.muted });
       let current = 0;
       const total = Math.max(1, Math.ceil(game.register.rows.length / rowLabels.length));
       const change = (delta: number) => { current += delta; render(); };

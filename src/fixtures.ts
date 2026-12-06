@@ -2,44 +2,28 @@ export const rules = {
   startSeconds: 23 * 3600 + 58 * 60,
   deadlineMs: 120_000,
   introMs: 5_200,
-  secondMessageMs: 1_550,
-  tileMs: 620,
-  firstCodeMs: 1_650,
-  codeMs: 5_800,
   uploadMs: 9_000,
   boostMs: 520,
   nameLimit: 20,
   scoreLimit: 20,
   storageKey: 'assignment-simulator.scores.v1',
 };
-
-export const target = { course: 'systems', assignment: 'systems-3', title: 'Assignment 3', file: 'final' };
-export const portal = 'Bramble College Portal';
-export const account = { username: 'sam.student', password: 'M0ssIvy' };
-export const chat = [
-  'Riley: Did you submit Systems for Beginners: Assignment 3? It’s worth 69% of the grade!',
-  'You: Oh no. It’s finished and still in Downloads. I need to hand it in before midnight.',
-];
-export const bookmarks = ['Weather for Desk Plants', portal, 'Infinite Spoon Museum', 'Definitely Not Homework'];
-export const dashboard = ['Grades', 'Tuition', 'Courses', 'Inbox (81)', 'Calendar', 'Settings'];
-export const courses = [
-  { id: 'ethics', title: 'Ethics of Office Supplies', assignments: [{ id: 'ethics-1', title: 'Assignment 1', due: 'Due next week' }, { id: 'ethics-3', title: 'Assignment 3', due: 'Closed' }] },
-  { id: 'systems', title: 'Systems for Beginners', assignments: [{ id: 'systems-2', title: 'Assignment 2', due: 'Closed' }, { id: 'systems-3', title: target.title, due: 'Due today, 11:59 PM' }, { id: 'systems-4', title: 'Assignment 4', due: 'Due next week' }] },
-  { id: 'clouds', title: 'Applied Cloud Appreciation', assignments: [{ id: 'clouds-3', title: 'Assignment 3', due: 'Due Friday' }, { id: 'clouds-4', title: 'Assignment 4', due: 'Draft' }] },
-];
+export const target = { course: 'educate', assignment: 'assignment-v3', title: 'Assignment v3', file: 'final', filename: 'the FINAL Assignment v3.pdf' };
+// Literal painted values; the images are never patched to show other values.
+export const account = { username: 'steve098', password: 'dQw4w9WgXcQ' };
 export const files = [
-  { id: 'slides', name: 'lecture-03.pdf', modified: 'Dec 5, 11:47 PM' },
-  { id: 'final', name: 'systems-a3-final (2).pdf', modified: 'Dec 5, 11:55 PM' },
-  { id: 'draft', name: 'systems-a3-final-final.pdf', modified: 'Dec 5, 10:03 PM' },
-  { id: 'old', name: 'systems-a3-FINAL.pdf', modified: 'Dec 5, 9:12 PM' },
-  { id: 'menu', name: 'takeout-menu.pdf', modified: 'Dec 5, 11:57 PM' },
+  { id: 'v1', name: 'Assignment.pdf', modified: '04/02 21:38' },
+  { id: 'copy', name: 'Assignment(1).pdf', modified: '04/17 16:07' },
+  { id: 'v2', name: 'Assignment v2.pdf', modified: '04/18 12:15' },
+  { id: 'v3', name: 'Assignment v3.pdf', modified: '04/19 23:45' },
+  { id: 'older-final', name: 'FINAL Assignment v3.pdf', modified: '04/20 08:15' },
+  { id: 'final', name: target.filename, modified: '04/20 15:47' },
+  { id: 'double-final', name: 'FINAL FINAL Assignment v3.pdf', modified: '04/20 12:36' },
+  { id: 'yo-final', name: 'Yo this is the FINAL Assignment.pdf', modified: '04/20 13:34' },
 ];
-
-const grass = (n: number) => ({ grass: true, asset: `captcha-grass-0${n}` });
-const clear = (n: number) => ({ grass: false, asset: `captcha-clear-0${n}` });
-export const captcha = [
-  [grass(1), grass(5), clear(1)], [clear(2)], [grass(2), clear(3)],
-  [clear(4)], [grass(3), grass(6), clear(5)], [clear(6)],
-  [clear(2)], [grass(4), clear(1)], [clear(3)],
+const grass = (n: number) => ({ asset: `grass-${n}`, grass: true });
+const clear = (n: number) => ({ asset: `clear-${n}`, grass: false });
+export const verificationRounds = [
+  [grass(1), clear(1)], [clear(2), grass(2)], [grass(3), clear(3)],
+  [clear(4), grass(4)], [grass(5), clear(1)],
 ];
-export const codes = ['083917', '045281', '731059', '286403', '609172', '182046', '906735', '573016'];

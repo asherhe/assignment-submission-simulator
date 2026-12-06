@@ -1,4 +1,4 @@
-import { codes, rules, target } from './fixtures.ts';
+import { rules, target } from './fixtures.ts';
 
 export type Result = { elapsedMs: number; late: boolean };
 export type Score = Result & { name: string };
@@ -11,6 +11,7 @@ export class Run {
   assignmentId: string | null = null;
   selectedFileId: string | null = null;
   uploadedFileId: string | null = null;
+  displayName = '';
   scoreSaved = false;
   private upload: { startedAt: number; boostMs: number } | null = null;
 
@@ -27,6 +28,7 @@ export class Run {
   }
 
   selectFile(file: string, now: number): boolean {
+    if (this.result) return false;
     this.selectedFileId = file;
     this.uploadedFileId = null;
     this.upload = file === target.file ? { startedAt: now, boostMs: 0 } : null;
@@ -34,6 +36,7 @@ export class Run {
   }
 
   cancelUpload(): void {
+    if (this.result) return;
     this.upload = null;
     this.selectedFileId = null;
     this.uploadedFileId = null;
@@ -42,7 +45,7 @@ export class Run {
   progress(now: number): number {
     if (this.uploadedFileId === target.file) return 1;
     if (!this.upload) return 0;
-    const progress = Math.min(1, (now - this.upload.startedAt + this.upload.boostMs) / rules.uploadMs);
+    const progress = Math.max(0, Math.min(1, (now - this.upload.startedAt + this.upload.boostMs) / rules.uploadMs));
     if (progress === 1) {
       this.uploadedFileId = this.selectedFileId;
       this.upload = null;
@@ -61,14 +64,6 @@ export class Run {
     if (this.result || this.startedAt === null || this.assignmentId !== target.assignment || this.uploadedFileId !== target.file) return null;
     return (this.result = { elapsedMs: this.elapsed(now), late: this.isLate(now) });
   }
-}
-
-export function authCode(elapsed: number) {
-  const remaining = rules.firstCodeMs - elapsed;
-  if (remaining > 0) return { code: codes[0], remaining };
-  const afterFirst = -remaining;
-  const i = 1 + Math.floor(afterFirst / rules.codeMs);
-  return { code: codes[i % codes.length], remaining: rules.codeMs - (afterFirst % rules.codeMs) };
 }
 
 export function clock(elapsedMs: number): string {
@@ -108,6 +103,7 @@ export class TeacherRegister {
     const name = cleanName(rawName);
     if (!name) return 'empty';
     this.rows = ranked([...this.rows, { ...run.result, name }]);
+    run.displayName = name;
     run.scoreSaved = true;
     try {
       if (!this.storage) return 'session';

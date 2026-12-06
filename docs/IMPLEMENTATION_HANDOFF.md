@@ -1,64 +1,61 @@
-# Assignment Submission Simulator — implementation handoff
+# Assignment Submission Simulator — current implementation plan
 
-**Goal:** In a fake laptop, race the clock to hand in an assignment that is already finished. The school portal is comically frustrating; the game itself should be readable and fair. Build the entire run with labeled placeholders before integrating any art. Target: all core logic connected by minute 40, then playtest, tune, and swap art.
+This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PNGs are the complete visible specification. The art snapshot for this pass is pinned to `9bf904f77d571aba396d97ae7556127819c26cf0` (18 PNGs); do not fetch another moving branch revision during this integration pass.
 
-This handoff interprets the brainstorming transcript rather than treating every suggestion as a requirement. Names, durations, counts, and other numbers below are starter defaults unless stated otherwise. See the [art catalog](ART_CATALOG.md) for the matching asset IDs.
+## Rendering contract
 
-## Scope and setup
+- Keep Phaser + TypeScript + Vite. Use a **1728 × 1080 native design canvas** with uniform whole-canvas FIT/centering for the viewport.
+- Preserve every supplied PNG byte and dimension. Render each image whole at native size: no source cropping, frame slicing, stretching, per-image scaling, image editing, or re-exporting.
+- Do not add visible text, shapes, headers, prompts, masks, dimmers, trays, clocks, close/back buttons, panels, or placeholders that are absent from the images. Use invisible hit areas over painted controls.
+- The only typed field is the native password input positioned inside the painted password field. Transfer/progress/final-result text may occupy only the existing painted assignment bar. Do not replace painted labels with invented labels or add a late label over the painted Submit button.
+- Keep native inputs aligned through canvas movement and resize. Hide the password input while the note or another blocking image overlay is open. Only the top overlay receives input.
+- Keep the laptop border decorative and noninteractive. Render the supplied browser/page images in their native composition and layering. Missing assets must not be replaced with invented game graphics.
 
-- Extend the existing Phaser + TypeScript + Vite starter. Keep the 960 × 540 logical canvas and fit/centering behavior. Use the existing pnpm scripts. Do not add a framework, backend, or deployment work to the jam pass.
-- Render the fake desktop and portal in Phaser: illustrated page plates and control surfaces, live Phaser text and graphics, and independent Phaser hit areas. Do not build a parallel HTML portal. Only the fields where the player types are native HTML inputs.
-- Everything is fictional and in-game: no actual websites, browser autofill, accounts, CAPTCHA services, authenticator, file picker, upload, or system clock dependency. Windows and modals are drawn inside the laptop. No real credentials or files are requested.
-- Use one scene or controller per beat. CAPTCHA and 2FA should visibly overlay the login; file picker and upload should look like overlays on the assignment page. They can share an underlying scene as long as each owns its input and cleanup. Only the top modal is interactive.
-- Run order: **Intro → Bookmarks → Login → CAPTCHA → 2FA → Dashboard → Course → Assignment → Downloads picker → Upload → Final submit → Receipt → Teacher leaderboard**. Retry and Back actions stay within the relevant beat; replay resets the entire run, not saved scores.
+## Current flow and interactions
 
-## Shared runtime
-
-- Keep run data outside individual screens: start and finish times, course/assignment IDs, selected and uploaded file IDs, seed or fixture ID if needed, and whether the score has already been saved. Keep scene-only state (selected tiles, current error, animations) local. Guard transitions against double clicks and clean up scene timers, listeners, and text fields on exit/restart.
-- Use a single monotonic elapsed clock across screens. Show fictional time as `11:58:00 PM` counting up in the bottom-right laptop tray. Initial deadline is midnight, giving two minutes; `11:59 PM` is the portal’s displayed due minute. Both the clock start and deadline budget belong in configuration. The 11:55 premise is a five-minute tuning option, not a second timer. Start elapsed time when Bookmarks becomes interactive, not during the intro. Continue past midnight, mark late at elapsed ≥ budget, and freeze the result only on valid final submission. Score actual elapsed time; display only the precision you want to rank on.
-- Use native HTML inputs for password, six-digit code, and results name. Overlay each on its drawn field; keep the input background and border transparent without hiding its text, caret, or focus treatment. Position from the same logical field bounds as the art, using the actual canvas position and scale. Reposition on resize and remove or deactivate inputs when leaving the view or when a modal blocks them. Support Enter to confirm when appropriate, Tab focus, paste, and Backspace. Do not bind gameplay shortcuts while a text input is focused. Preserve leading zeroes in codes. Give controls visible hover/focus and readable error/status text; don't make color the only signal.
-
-## Art slots, layering, and animation
-
-- Keep fixtures, copy, and timing separate from rendering. Use an asset manifest for PNGs and a 960 × 540 layout map for each slot’s asset ID, bounds, and layer. Store control hit areas and text anchors in the layout; do not derive them from a PNG’s opaque pixels. Agree on these measurements with the art team before drawing whole pages.
-- Give the slot renderer two branches: draw the loaded PNG in the slot, or draw a flat rectangle and short label in Phaser using the default font. **Do not export or preload placeholder PNGs; do not bake placeholder labels into images.** For example, `auth-phone` shows `AUTH PHONE` until its art loads. Its six-digit code and lifetime display are separate live text in either branch. Fall back cleanly if an asset is missing or fails to load.
-- Within a placeholder page, also draw simple boxes for controls and keep their real labels visible (e.g. Open, Cancel, Submit). Distinguish debug asset labels from gameplay text. When the page art includes the drawn controls, replace their placeholder shapes, not their text, focus feedback, or hit areas. For CAPTCHA slots, show “GRASS” or “NO GRASS” only when rendering the placeholder; never overlay those answer labels on finished tiles.
-- Back to front: `desktop-backdrop` → screen contents clipped to the agreed opening (browser, views, clock, notifications and modals) → decorative transparent `laptop-bezel` → physical `sticky-note` and its text when attached to the frame. Make the bezel non-interactive. The placeholder bezel is four strips around the opening, never a solid rectangle over the screen. Keep native inputs within the visible screen opening; hide them when an in-canvas overlay would otherwise cover them.
-- Tween the notification backing and its live message as one Phaser group. Slide/fade it in on cue; don't make phase progression depend on the ending frame of a cosmetic tween. When skipping or leaving the intro, cancel pending notifications and tweens, and keep the full conversation available in the tray. Use the same replaceable slot for either the notification placeholder or final bubble art.
-- Bundle a hand-drawn font if available, with a readable fallback while it loads or if it fails. Apply the live font to Phaser gameplay text and native inputs. Check that clock, code, and file dates have distinct digits; confine deliberate character ambiguity to the password clue. Keep debug asset labels in the default font.
-
-## Build each beat
-
-| Beat | What to implement and how to leave it |
+| Beat | Existing image and behavior |
 | --- | --- |
-| **Intro** | Show the same laptop used throughout. Slide in a short friend chat: “Did you submit Systems for Beginners: Assignment 3?” followed by the player realizing it is finished and still in Downloads. Mention it is worth 69% of the grade. Play automatically in about 4–6 seconds, with Space or a visible Skip advancing once. Skipping cannot erase the clue: keep the chat reopenable from the tray. |
-| **Bookmarks** | Show a fake browser and a short list of plausible and absurd bookmarks. One clearly campus-related, fictional entry opens the portal. Wrong entries can show a brief local dead end with immediate Back; no external navigation and no URL-typing challenge. |
-| **Login** | Use a prefilled fictional username and an empty password. Draw a sticky note on or near the bezel. Keep the note base separate from its password so art and validation never drift. Use one or two ambiguous marks at first (e.g. O/0 and I/1); validate the exact case-sensitive fixture. Wrong attempts show an error and allow instant retry. No password guessing without a visible clue, obscure rules, or lockout. If playtesters get stuck, add a nudge after repeated failures. Valid password opens CAPTCHA. |
-| **CAPTCHA** | Fake prompt: “Select all squares with grass.” Build a 3 × 3 grid with a deterministic queue per slot. Clicking a tile temporarily locks that slot, slowly fades it, and reveals the next tile; other available tiles stay interactive. Disable Verify while any tile is changing. Finish when Verify finds no visible grass. Early Verify gives feedback without rerolling or resetting the board. Ensure finite replacements and no ambiguous art in the jam build. |
-| **2FA** | Show a phone authenticator beside the portal code entry so both remain visible. Open with a code near expiry (about 1–2 seconds left), then rotate six-digit strings about every 5–6 seconds. Make the remaining lifetime visible. Validate against the current code on confirmation; expired or incorrect codes are recoverable in place. Never auto-submit an unfinished code. Success opens the dashboard. |
-| **Dashboard / Course** | Put 6 noisy portal tiles on the dashboard and place a Courses entry among them; under Courses show several courses. Course pages list a few assignments; the correct row matches the intro and is the only one marked “Due today, 11:59 PM.” Wrong paths may contain decoy lists or quick dead ends, but always offer Back and keep the clock running. Keep the tree shallow and fixed in v1. Do not demand memory of the opening chat. |
-| **Assignment / Downloads** | Show target title, due time, and Choose File. Open a fake Downloads window with Name and Date Modified columns. Start with confusingly named PDFs in name order, not chronological order; seed one uniquely newest matching assignment file, plus older versions and unrelated distractors. State that the latest modified matching assignment is the intended file. Selection and Open/Cancel are separate; Cancel returns to assignment without changing its prior attachment. If the player picks the wrong file, flag it and let them choose again without resetting the run. No real file dialog and no mandatory previews. |
-| **Upload** | Start a simulated upload on confirming the correct file. Base pace is slow but always completes (start around 8–10 seconds). Clicks inside the play area add progress while uploading; leave browser/window controls functional and out of the boost region. Show percent and give some feedback for boosts. Clamp at 100% and stop accepting boosts. Completion enables the separate final submit button; it does not stop the clock. |
-| **Final submit / Receipt** | Enable Submit only when the correct upload is complete. At midnight relabel it Submit Late, not disabled. On click calculate elapsed time and late status once, freeze the clock, and show completion time, elapsed time, and on-time/late result. An exaggerated late-penalty line is optional flavor, not a score formula. No second CAPTCHA. Offer display name, save, leaderboard, and replay. Login username is unrelated to leaderboard name. |
-| **Teacher leaderboard** | Show a separate teacher-facing submission register with rank, display name, finish time, elapsed time, and on-time/late badge. Store scores on the current browser only, label them as local, put on-time runs first and then sort each group by elapsed time. Cap the list (e.g. 20) and prevent saving the same receipt twice. Handle empty/corrupt/unavailable storage without breaking the run. Use text, not HTML, for player names; trim and cap length, and allow skipping score entry. Provide a route back and a new run. |
+| Reaction / browser page | Use the original reaction drawing, laptop, browser chrome, and default page. Do not add an intro title, subtitle, chat, or Skip button. Painted browser tabs select the local default/login pages; the assignment tab is available only after authentication. |
+| Login / note | Keep the username painted in the image (`steve098`). Automatically show the original full-canvas password-note PNG on entering login. Clicking its paper or pressing Escape dismisses it; clicking the painted Password label reopens it. No added Close button, paper masks, or code-drawn password clue. The password fixture matches the visible note exactly: `dQw4w9WgXcQ`. Wrong attempts recover in place. Password Enter and the painted Login button confirm. |
+| Photo verification | Use the nine supplied 500 × 500 photos, displayed two at a time at native size. Select the grass image to advance; selecting a non-grass image leaves the pair in place. Five correct selections open the assignment automatically. Do not add a prompt, grid frame, Verify/Cancel button, selection outline, or answer labels. This image sequence is separate from the removed six-digit 2FA feature. |
+| Assignment / file picker | Use the original assignment image and its painted Choose File and Submit controls. Choose File opens the supplied explorer base and list images. Clicking a painted file row chooses and opens that file directly: there is no separate Open/Cancel button or added selection highlight. The painted explorer Back arrow cancels and returns to the assignment. Wheel or Up/Down scrolls the native list through the existing painted window body. The intended fictional file is row 6, `the FINAL Assignment v3.pdf`, modified `04/20 15:47`; the similarly named FINALFINAL row is older (`12:36`). A wrong row returns to the assignment with `Wrong file` only inside the existing painted bar. Do not invent a browser/system file dialog, extra arrows, scrollbar, or file-picker panel. |
+| Upload | Clicking the intended local fictional file row starts the existing simulated transfer. Keep passive completion, click boosts within the painted transfer-bar region, progress clamping, and recovery guards. Transfer feedback stays inside that bar. Upload completion does not submit or freeze the run. |
+| Submit / result | Only the separate painted Submit control can finalize a completed valid upload. Compute elapsed time and on-time/late status once; midnight permits late submission. The only final-result display is text inside the existing bar, such as `Submitted · ON TIME/LATE · elapsed`. Keep the painted Submit label unchanged. No new receipt page or result panel. |
+| Navigation / replay | Painted tabs and back arrow navigate locally without resetting the active clock. The painted reload arrow starts a fresh run. Clear input, timers, modal state, transfer state, and result on replay. Block rapid-click duplicate transitions and duplicate finalization. |
 
-## 40-minute build order
+## Photo sequence
 
-1. **0–6 min:** Layout, shared clock and state, scene routing, placeholder renderer, fixture definitions.
-2. **6–19 min:** Intro and bookmark flow; login, CAPTCHA, and 2FA. Use plain controls and errors.
-3. **19–31 min:** Portal navigation and Downloads; upload, separate final submit, late path, receipt.
-4. **31–40 min:** Local teacher board, replay and cleanup; run one complete happy path and fix anything that prevents it. If time is tight, reduce the number of decoys and visual effects instead of cutting a core beat.
-5. **Afterward:** Verify `pnpm run check`, `pnpm run build`, and play the built game using `pnpm run preview`. Playtest fast and first-time runs before setting the final deadline and code lifetime. Then install art by manifest ID and repeat the interaction checks.
+Whole 500 × 500 photos occupy `(300,245,500,500)` and `(825,245,500,500)`. The deterministic pairs are:
 
-## Acceptance checklist
+1. `grass_1.png`, `not_grass_1.png`
+2. `not_grass_2.png`, `grass_2.png`
+3. `grass_3.png`, `not_grass_3.png`
+4. `not_grass_4.png`, `grass_4.png`
+5. `grass_5.png`, `not_grass_1.png`
 
-- [ ] Complete an on-time run using only in-game clues. Verify correct order, correct file, and separate upload and submit.
-- [ ] Complete a late run: midnight while uploading or on the ready screen does not block submission; classification depends on the final click.
-- [ ] Wrong password, early CAPTCHA Verify, expired code, dead-end navigation, wrong file, and canceled picker all allow recovery without restarting.
-- [ ] Let upload finish without clicking; confirm clicks accelerate it and that a double click cannot generate two receipts or scores.
-- [ ] Replay resets clock, inputs, timers, upload, modal state, and finish data while retaining the teacher board. Refresh preserves scores where storage is available.
-- [ ] Verify input alignment and focus at smaller window sizes; overlays do not leak clicks to the page underneath.
-- [ ] With no art, the whole game works from generated placeholders; the bezel never blocks the screen. Swap in a page plate and a tile/overlay without changing bounds, controls, or live text. Verify that an illustrated CAPTCHA tile has no answer label. Check relative asset URLs in the built game.
-- [ ] Skip the intro mid-tween and reopen the complete chat. Verify that modal layering and input placement still work after resizing.
+All nine source photos appear. The fifth grass choice completes verification without an extra action.
 
-**Park for later:** mandatory refreshes, forced session expiry or re-login, real URL entry, deep directory mazes, mandatory PDF previews, spot-timing upload mechanics, shared leaderboard/backend, randomized runs, Easter eggs, sound, and custom animation frames.
+## Painted explorer geometry
+
+The complete `explorer_base.png` (1199 × 670) is placed at `(246,140)`. The complete `explorer_list.png` (1199 × 670) starts at `(441,462)` and scrolls through the painted window body `(441,462,875,270)`. Camera viewport clipping follows that existing window; the source PNG is not cropped, resized, or edited. The 490-pixel list content has 220 pixels of scroll travel in the 270-pixel viewport. All eight painted file rows remain accessible.
+
+There are no painted Open/Cancel buttons, selection highlight, added arrows, or scrollbar. Row click opens the selected fictional file; the existing painted Back arrow cancels. The intended row is the latest modified matching assignment, while the FINALFINAL and Yo rows have earlier `12:36` and `13:34` times.
+
+## Shared logic and scope
+
+Keep the single monotonic elapsed clock, configured deadline, deterministic file/transfer state, passive and boosted upload, separate final submit, late classification, transition guards, and replay cleanup. The clock is internal; no clock/tray is drawn. Everything is fictional and local; no real accounts, authenticator, uploads, backend, or external navigation.
+
+Six-digit 2FA, dashboard/course/assignment selection, the earlier 3 × 3 CAPTCHA, chat, fake portal dead ends, custom picker graphics, separate upload/receipt screens, display-name entry, score-save UI, and teacher leaderboard UI are removed from the current visible flow. Existing stored scores are left untouched; retained pure score-model helpers do not authorize runtime score writes or a hidden score UI.
+
+No `plan.md` exists in this repository. This handoff is the active implementation plan. Earlier validation remains historical in [the evidence log](IMPLEMENTATION_CHECKLIST.md).
+
+## Current acceptance checks
+
+- [ ] Verify all 18 PNGs match pinned source bytes and native dimensions and appear in the supported flow.
+- [ ] Verify only the PNGs and the permitted password/bar content are visible; no placeholder or invented UI remains.
+- [ ] Test painted tabs/back/reload, note dismiss/reopen, wrong-password recovery, Enter, text editing, and input focus at multiple viewport sizes.
+- [ ] Exercise all five photo pairs, wrong clear-photo clicks, and automatic assignment entry.
+- [ ] Exercise the actual painted explorer selection/recovery controls and intended-file transfer.
+- [ ] Verify passive upload, boosts, separate Submit, on-time and late result, duplicate guards, and replay cleanup.
+- [ ] Confirm no score-storage writes occur in the current runtime and existing saved data remains untouched.
+- [ ] Run TypeScript, tests, production build, and diff checks; play the production preview and record only observed browser behavior.
