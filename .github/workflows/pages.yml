@@ -12,35 +12,86 @@ concurrency:
   group: github-pages
   cancel-in-progress: false
 
+env:
+  # Commit hash of game jam version
+  JAM_SHA: c2f3c62cc7cdce5078c0aad4abe6d523e59a2a28
+
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      # Cache the same store from the workspace root and either checkout.
+      PNPM_CONFIG_STORE_DIR: ${{ github.workspace }}/.pnpm-store
     steps:
-      - name: Check out repository
+      - name: Check out main
         uses: actions/checkout@v6
         with:
+          path: main-src
           persist-credentials: false
 
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
+      - name: Check out pinned jam revision
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ env.JAM_SHA }}
+          path: jam-src
+          persist-credentials: false
 
-      - name: Set up Node.js
+      - name: Set up pnpm for main
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: main-src/package.json
+
+      - name: Set up Node.js for main
         uses: actions/setup-node@v6
         with:
-          node-version-file: .nvmrc
+          node-version-file: main-src/.nvmrc
           cache: pnpm
+          cache-dependency-path: |
+            main-src/pnpm-lock.yaml
+            jam-src/pnpm-lock.yaml
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Build main
+        working-directory: main-src
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
 
-      - name: Build site
-        run: pnpm run build
+      - name: Set up pnpm for jam
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: jam-src/package.json
+          dest: ~/setup-pnpm-jam
+
+      - name: Set up Node.js for jam
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: jam-src/.nvmrc
+
+      - name: Build jam
+        working-directory: jam-src
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Assemble and verify Pages site
+        run: |
+          if [ -e main-src/dist/jam ] || [ -L main-src/dist/jam ]; then
+            echo '::error::The main build already contains the reserved jam/ path.'
+            exit 1
+          fi
+          mv jam-src/dist main-src/dist/jam
+          for entry in main-src/dist/index.html main-src/dist/jam/index.html; do
+            if [ ! -f "$entry" ]; then
+              echo "::error::Missing Pages entry point: $entry"
+              exit 1
+            fi
+          done
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: dist
+          path: main-src/dist
 
   deploy:
     needs: build

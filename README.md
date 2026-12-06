@@ -22,7 +22,9 @@ The preview serves `dist/` locally.
 
 ## Deploy to GitHub Pages
 
-In the GitHub repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The **Deploy to GitHub Pages** workflow runs on pushes to `main`, or manually from the **Actions** tab with `main` selected. It runs the production build, then publishes `dist/`.
+In the GitHub repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The **Deploy to GitHub Pages** workflow runs on pushes to `main`, or manually from the **Actions** tab with `main` selected. It builds `main` for the site root and a pinned revision for `./jam/`, then publishes both in a single Pages artifact.
+
+To change the jam snapshot, update `JAM_SHA` in [the Pages workflow](.github/workflows/pages.yml) to the full commit SHA. Each revision builds with its own `.nvmrc`, pnpm version, and lockfile. The jam snapshot needs to support a relative Vite base (`./`, as configured in this repo) so its assets resolve under the `jam/` directory.
 
 ## Current flow
 
