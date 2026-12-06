@@ -51,6 +51,7 @@ export class Laptop extends Phaser.Scene {
     const bezelRoot = this.add.container();
     this.overlayRoot = this.add.container();
     const canvas = this.game.canvas;
+    const gameRoot = canvas.parentElement;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Press any key to start from the title screen. Painted controls support Tab and Enter. Escape dismisses the note or CAPTCHA. Arrow keys scroll the file list.');
     this.focus = new Focus(canvas, () => this.submissionView?.controls ?? this.verificationView?.controls ?? this.listView?.controls ?? [
@@ -116,6 +117,14 @@ export class Laptop extends Phaser.Scene {
     const wheel = (_pointer: Phaser.Input.Pointer, _objects: unknown[], _dx: number, dy: number) => {
       if (this.beat === 'downloads') this.scrollFiles(dy);
     };
+    // Follow the visual cycle directly so the sound cannot drift from the pulse.
+    const heartbeat = (event: AnimationEvent) => {
+      if (event.target === gameRoot && event.pseudoElement === '::before' &&
+          event.animationName === 'midnight-vignette-pulse' && !this.run.result &&
+          gameRoot?.classList.contains('after-midnight')) this.effects.play('heartbeat');
+    };
+    gameRoot?.addEventListener('animationstart', heartbeat);
+    gameRoot?.addEventListener('animationiteration', heartbeat);
     window.addEventListener('keydown', key);
     window.addEventListener('click', click, true);
     window.addEventListener('focusin', outside);
@@ -125,6 +134,8 @@ export class Laptop extends Phaser.Scene {
       window.removeEventListener('keydown', key);
       window.removeEventListener('click', click, true);
       music.pause();
+      gameRoot?.removeEventListener('animationstart', heartbeat);
+      gameRoot?.removeEventListener('animationiteration', heartbeat);
       this.effects.destroy();
       window.removeEventListener('focusin', outside);
       this.input.off('wheel', wheel);
@@ -220,6 +231,7 @@ export class Laptop extends Phaser.Scene {
 
   showSubmission(message: string, late: boolean) {
     if (this.submissionView) return;
+    this.effects.stop('heartbeat');
     const root = this.add.container(); this.overlayRoot.add(root);
     this.focus.clear();
     this.submissionView = new UI(this, root, () => true, () => this.focus.pointer());
@@ -391,6 +403,7 @@ export class Laptop extends Phaser.Scene {
   }
 
   replay(startImmediately = false) {
+    this.effects.stop('heartbeat');
     this.game.canvas.parentElement?.classList.remove('after-midnight');
     this.run = new Run(); this.authenticated = false;
     this.noteSeen = false;
