@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import musicUrl from '../assets/music/if-i-had-a-chicken.mp3?url';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
 import { account, files, target } from './fixtures.ts';
@@ -55,11 +56,23 @@ export class Laptop extends Phaser.Scene {
     }).setOrigin(1, 0).setVisible(false);
     this.overlayRoot.add(this.clockText);
 
+    // The same loop plays across views and replays, independently of sound effects.
+    const music = new Audio(musicUrl);
+    music.loop = true;
+    music.volume = 0.25;
+    const startMusic = () => {
+      // If autoplay is blocked, retry synchronously on game input.
+      if (music.paused) void music.play().catch(() => undefined);
+    };
+
     const isGameInput = (target: EventTarget | null) =>
       target === canvas || (target instanceof HTMLInputElement && target.classList.contains('game-input'));
     const key = (event: KeyboardEvent) => {
       if (this.beat !== 'title' && !isGameInput(event.target)) return;
-      if (!event.repeat && !event.isComposing) this.effects.play('key');
+      if (!event.repeat && !event.isComposing) {
+        startMusic();
+        this.effects.play('key');
+      }
       if (this.beat === 'title') {
         if (event.repeat || event.isComposing) return;
         event.preventDefault();
@@ -83,7 +96,10 @@ export class Laptop extends Phaser.Scene {
     };
     const click = (event: MouseEvent) => {
       const startsIntro = this.beat === 'title' && (event.target === canvas || event.target === canvas.parentElement);
-      if (startsIntro || isGameInput(event.target)) this.effects.play('click');
+      if (startsIntro || isGameInput(event.target)) {
+        startMusic();
+        this.effects.play('click');
+      }
       if (startsIntro) this.go('intro');
     };
     const outside = (event: FocusEvent) => { if (event.target !== canvas) this.focus.clear(); };
@@ -98,6 +114,7 @@ export class Laptop extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', key);
       window.removeEventListener('click', click, true);
+      music.pause();
       this.effects.destroy();
       window.removeEventListener('focusin', outside);
       this.input.off('wheel', wheel);
@@ -107,6 +124,7 @@ export class Laptop extends Phaser.Scene {
       canvas.parentElement?.classList.remove('show-title');
     });
     this.go('title');
+    startMusic();
   }
 
   update() {
