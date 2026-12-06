@@ -13,7 +13,7 @@ export class Run {
   uploadedFileId: string | null = null;
   displayName = '';
   scoreSaved = false;
-  private upload: { startedAt: number; boostMs: number } | null = null;
+  private upload: { startedAt: number; boostMs: number; stalledAt: number | null } | null = null;
 
   start(now: number): void {
     this.startedAt ??= now;
@@ -31,7 +31,7 @@ export class Run {
     if (this.result || file !== target.file) return false;
     this.selectedFileId = file;
     this.uploadedFileId = null;
-    this.upload = { startedAt: now, boostMs: 0 };
+    this.upload = { startedAt: now, boostMs: 0, stalledAt: null };
     return true;
   }
 
@@ -45,17 +45,30 @@ export class Run {
   progress(now: number): number {
     if (this.uploadedFileId === target.file) return 1;
     if (!this.upload) return 0;
-    const progress = Math.max(0, Math.min(1, (now - this.upload.startedAt + this.upload.boostMs) / rules.uploadMs));
-    if (progress === 1) {
+    const upload = this.upload;
+    const finish = () => {
       this.uploadedFileId = this.selectedFileId;
       this.upload = null;
+      return 1;
+    };
+    if (upload.stalledAt !== null) {
+      return now - upload.stalledAt >= rules.uploadStallMs ? finish() : 0.99;
     }
-    return progress;
+    const effectiveMs = Math.max(0, now - upload.startedAt + upload.boostMs);
+    const stallThresholdMs = rules.uploadMs * 0.99;
+    if (effectiveMs >= stallThresholdMs) {
+      upload.stalledAt = now - (effectiveMs - stallThresholdMs);
+      return now - upload.stalledAt >= rules.uploadStallMs ? finish() : 0.99;
+    }
+    return effectiveMs / rules.uploadMs;
   }
 
   boost(now: number): boolean {
-    if (!this.upload || this.progress(now) === 1) return false;
-    this.upload.boostMs += rules.boostMs;
+    const progress = this.progress(now);
+    const upload = this.upload;
+    if (!upload || progress >= 0.99) return false;
+    upload.boostMs += rules.boostMs;
+    if (now - upload.startedAt + upload.boostMs >= rules.uploadMs * 0.99) upload.stalledAt = now;
     this.progress(now);
     return true;
   }

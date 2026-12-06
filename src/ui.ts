@@ -164,6 +164,19 @@ export class UI {
     return node;
   }
 
+  submission(message: string) {
+    this.add(this.scene.add.rectangle(0, 0, size.width, size.height, 0x198c3f, 0.48).setOrigin(0));
+    const centerX = size.width / 2;
+    const centerY = size.height / 2;
+    const style = { fontFamily: 'system-ui, sans-serif', color: '#ffffff', stroke: '#10351d' };
+    this.add(this.scene.add.text(centerX, centerY - 84, 'yippee!', {
+      ...style, fontSize: '144px', fontStyle: 'bold', strokeThickness: 9,
+    }).setOrigin(0.5));
+    this.add(this.scene.add.text(centerX, centerY + 62, message, {
+      ...style, fontSize: '48px', strokeThickness: 5,
+    }).setOrigin(0.5));
+  }
+
   progress([x, y, w, h]: Rect) {
     // Keep the live progress graphics inside the already-painted bar.
     // There is no generated trough, border, label, or feedback outside it.

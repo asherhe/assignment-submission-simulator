@@ -18,16 +18,19 @@ test('midnight during passive upload permits a separate late submission', () => 
   assert.equal(run.isLate(rules.deadlineMs), true);
   assert.equal(run.progress(rules.deadlineMs), 0.5);
   assert.equal(run.submit(rules.deadlineMs), null);
-  assert.equal(run.progress(uploadStart + rules.uploadMs), 1);
+  const stalledAt = uploadStart + rules.uploadMs * 0.99;
+  assert.equal(run.progress(stalledAt), 0.99);
+  assert.equal(run.progress(stalledAt + rules.uploadStallMs - 1), 0.99);
+  assert.equal(run.progress(stalledAt + rules.uploadStallMs), 1);
   assert.equal(run.result, null);
-  const submittedAt = uploadStart + rules.uploadMs + 500;
+  const submittedAt = stalledAt + rules.uploadStallMs + 500;
   assert.deepEqual(run.submit(submittedAt), { elapsedMs: submittedAt, late: true });
 });
 
 test('midnight on ready screen uses final click time and cannot change the receipt', () => {
   const run = assignmentRun();
   run.selectFile(target.file, 0);
-  run.progress(rules.uploadMs);
+  run.progress(rules.uploadMs + rules.uploadStallMs);
   assert.equal(run.isLate(rules.deadlineMs - 1), false);
   const result = run.submit(rules.deadlineMs);
   assert.deepEqual(result, { elapsedMs: rules.deadlineMs, late: true });
@@ -50,8 +53,8 @@ test('storage read and write failures preserve a single session score and replay
   assert.deepEqual(register.rows, []);
   const run = assignmentRun();
   run.selectFile(target.file, 0);
-  run.progress(rules.uploadMs);
-  run.submit(rules.uploadMs);
+  run.progress(rules.uploadMs + rules.uploadStallMs);
+  run.submit(rules.uploadMs + rules.uploadStallMs);
   assert.equal(register.save(run, '  A   Student  '), 'session');
   assert.equal(run.displayName, 'A Student');
   assert.equal(register.save(run, 'Duplicate'), 'duplicate');

@@ -24,6 +24,7 @@ export class Laptop extends Phaser.Scene {
   private view?: UI;
   private listView?: UI;
   private noteView?: UI;
+  private submissionView?: UI;
   private noteMotion: 'entering' | 'tracking' | 'closing' = 'tracking';
   private pointerX?: number;
   private tick?: (now: number) => void;
@@ -57,7 +58,7 @@ export class Laptop extends Phaser.Scene {
       color: '#000000',
       align: 'right',
     }).setOrigin(1, 1).setVisible(false);
-    this.listCamera.ignore(this.clockText);
+    this.overlayRoot.add(this.clockText);
 
     const isGameInput = (target: EventTarget | null) =>
       target === canvas || (target instanceof HTMLInputElement && target.classList.contains('game-input'));
@@ -126,6 +127,7 @@ export class Laptop extends Phaser.Scene {
     this.tick = undefined;
     this.fileShake?.cancel(); this.fileShake = undefined;
     this.noteView?.destroy(); this.noteView = undefined;
+    this.submissionView?.destroy(); this.submissionView = undefined;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
     this.listCamera.visible = this.listCamera.inputEnabled = false;
@@ -155,6 +157,13 @@ export class Laptop extends Phaser.Scene {
   }
 
   openAssignment() { this.go(this.authenticated ? 'assignment' : 'login'); }
+
+  showSubmission(message: string) {
+    if (this.submissionView) return;
+    const root = this.add.container(); this.overlayRoot.add(root);
+    this.submissionView = new UI(this, root, () => false, () => {});
+    this.submissionView.submission(message);
+  }
 
   private focusPassword() {
     this.view?.fields[0]?.focus({ preventScroll: true });

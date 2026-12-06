@@ -1,7 +1,7 @@
 import { artSlot } from './art-map.ts';
 import { layout } from './layout.ts';
 import { shuffleVerificationPhotos, target } from './fixtures.ts';
-import { duration } from './run.ts';
+import { clock24, type Result } from './run.ts';
 import type { Laptop } from './laptop.ts';
 import type { UI } from './ui.ts';
 
@@ -76,12 +76,17 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       const progress = ui.progress(layout.progress);
       ui.hit(layout.choose, () => game.go('downloads'), { enabled: () => !game.run.result });
       ui.hit(layout.progress, () => game.run.boost(game.now()), { enabled: () => !game.run.result && !game.run.uploadedFileId });
-      ui.hit(layout.submit, () => game.run.submit(game.now()), { enabled: () => !game.run.result && game.run.uploadedFileId === target.file });
+      const showResult = ({ late, elapsedMs }: Result) => {
+        game.showSubmission(`you submitted${late ? ' late' : ''} on ${clock24(elapsedMs)}`);
+      };
+      ui.hit(layout.submit, () => {
+        const result = game.run.submit(game.now());
+        if (result) showResult(result);
+      }, { enabled: () => !game.run.result && game.run.uploadedFileId === target.file });
+      if (game.run.result) showResult(game.run.result);
       const tick = (now: number) => {
         const value = game.run.progress(now);
-        const result = game.run.result;
-        const status = result ? `Submitted · ${result.late ? 'LATE' : 'ON TIME'} · ${duration(result.elapsedMs)}` : (value > 0 ? `${Math.floor(value * 100)}%` : '');
-        progress.set(value, status);
+        progress.set(value, value > 0 ? `${Math.floor(value * 100)}%` : '');
       };
       tick(game.now());
       return tick;

@@ -20,7 +20,10 @@ test('the shared clock starts once, crosses midnight and freezes on final submit
   run.selectFile(target.file, 100);
   assert.equal(run.progress(100 + rules.uploadMs - 1) < 1, true);
   assert.equal(run.submit(100 + rules.uploadMs - 1), null);
-  assert.equal(run.progress(100 + rules.uploadMs), 1);
+  const uploadReadyAt = 100 + rules.uploadMs * 0.99;
+  assert.equal(run.progress(uploadReadyAt), 0.99);
+  assert.equal(run.progress(uploadReadyAt + rules.uploadStallMs - 1), 0.99);
+  assert.equal(run.progress(uploadReadyAt + rules.uploadStallMs), 1);
   assert.equal(clock(run.elapsed(100 + rules.deadlineMs - 1)), '11:59:59 PM');
   assert.equal(clock24(run.elapsed(100 + rules.deadlineMs - 1)), '23:59:59');
   assert.equal(clock(run.elapsed(100 + rules.deadlineMs)), '12:00:00 AM');
@@ -49,10 +52,12 @@ test('wrong files and canceled uploads cannot be submitted, and boosts clamp at 
   assert.equal(run.submit(50_000), null);
   run.selectFile(target.file, 25_000);
   for (let i = 0; i < Math.ceil(rules.uploadMs / rules.boostMs); i++) run.boost(25_000);
-  assert.equal(run.progress(25_000), 1);
+  assert.equal(run.progress(25_000), 0.99);
   assert.equal(run.boost(25_000), false);
+  assert.equal(run.progress(25_000 + rules.uploadStallMs - 1), 0.99);
+  assert.equal(run.progress(25_000 + rules.uploadStallMs), 1);
   assert.equal(run.result, null);
-  assert.equal(run.submit(25_000)?.late, false);
+  assert.equal(run.submit(25_000 + rules.uploadStallMs)?.late, false);
 });
 
 test('photo verification uses every supplied photo and the painted intended file is unique', () => {
