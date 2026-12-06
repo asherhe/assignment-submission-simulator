@@ -271,7 +271,7 @@ export class Laptop extends Phaser.Scene {
     if (!this.run.completeVerification()) {
       this.view?.fields[0]?.setAttribute('aria-invalid', 'true');
       this.go('login');
-      this.shakeScreen();
+      this.playErrorFeedback();
       return;
     }
     this.authenticated = true;
@@ -396,13 +396,14 @@ export class Laptop extends Phaser.Scene {
   private chooseFile(index: number) {
     if (this.beat !== 'downloads') return;
     if (!this.run.selectFile(files[index].id, this.now())) {
-      this.shakeScreen();
+      this.playErrorFeedback();
       return;
     }
     this.go('assignment');
   }
 
-  private shakeScreen() {
+  private playErrorFeedback() {
+    this.effects.play('warning-buzz');
     // Animate the composed canvas so page art, text, and overlays all move together.
     this.screenShake?.cancel();
     this.screenShake = this.game.canvas.animate(

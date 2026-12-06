@@ -7,6 +7,7 @@ import uploadCompleteUrl from '../assets/sfx/upload-finish-ding.mp3?url';
 import yippeeUrl from '../assets/yippee/yippee.mp3?url';
 import groanUrl from '../assets/sfx/aaauuuughh.mp3?url';
 import heartbeatUrl from '../assets/sfx/heartbeat.mp3?url';
+import warningBuzzUrl from '../assets/sfx/ui-warning-buzz.mp3?url';
 
 const effects = {
   notification: { url: notificationUrl, volume: 0.45, start: 0.12, duration: 0.30 },
@@ -17,6 +18,7 @@ const effects = {
   yippee: { url: yippeeUrl, volume: 0.55, start: 0, duration: null },
   aaauuuughh: { url: groanUrl, volume: 0.55, start: 0, duration: null },
   heartbeat: { url: heartbeatUrl, volume: 1.2, start: 0, duration: null },
+  'warning-buzz': { url: warningBuzzUrl, volume: 0.65, start: 0, duration: null },
 };
 
 export type Effect = keyof typeof effects;
