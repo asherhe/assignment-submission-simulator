@@ -88,13 +88,18 @@ test('the password note stays visible on the left and moves offscreen to the rig
   assert.equal(noteOffsetForPointer(size.width), noteOffscreenX);
 });
 
-test('both painted notifications fit inside the browser page', () => {
+test('the new notification PNGs are installed in order and fit inside the browser page', () => {
+  for (const n of [1, 2]) {
+    const installed = readFileSync(new URL(`../src/art/notification_${n}.png`, import.meta.url));
+    const supplied = readFileSync(new URL(`../assets/notifs/notif_${n}.png`, import.meta.url));
+    assert.deepEqual(installed, supplied);
+  }
   const browser = artSources['default-page'].bounds;
   const first = artSources['notification-1'];
   const second = artSources['notification-2'];
   assert.ok(inside(first.bounds, browser));
   assert.ok(inside(second.bounds, browser));
-  assert.ok(first.bounds[1] + first.height <= second.bounds[1]);
+  assert.equal(second.bounds[1] - (first.bounds[1] + first.height), 12, 'gap between stacked notification sprites');
 });
 
 test('fictional login and assignment fixtures match the unmodified painted text', () => {

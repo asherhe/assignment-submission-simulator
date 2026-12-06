@@ -9,7 +9,7 @@ The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The inst
 | `login_page_login.png`, `login_page_incorrect.png` | 1199 × 670 | Standalone Login button and error layers at `(246,140)` |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
-| `notification_1.png`, `notification_2.png` | 361 × 197 | Painted notifications stacked in the default page; exported from the notification layers of `assets/layout/notification_1.paint` and `notification_2.paint` (`art` commit `593555f`) |
+| `notification_1.png`, `notification_2.png` | 361 × 179 | Painted notifications stacked in the default page; installed from `assets/notifs/notif_1.png` and `assets/notifs/notif_2.png` |
 | `shocked_man.png` | 930 × 529 | Centered cover scale across the full canvas, with the laptop overlay hidden |
 | `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Shuffled 3 × 3 grid scaled uniformly to fit the painted `(606,444,384,314)` body |
 | `frame.png` | 540 × 540 | Centered on each selected photo and scaled by the same factor as a full-size photo |

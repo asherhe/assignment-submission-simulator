@@ -1,6 +1,6 @@
 # Assignment Submission Simulator — current implementation plan
 
-This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PNGs are the visible specification, including the two painted notifications from `art` commit `593555f`. The gameplay art snapshot is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` (19 PNGs); do not fetch another moving branch revision during this integration pass.
+This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PNGs are the visible specification, including the two painted notification exports in `assets/notifs/`. The gameplay art snapshot is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` (19 PNGs); do not fetch another moving branch revision during this integration pass.
 
 ## Rendering contract
 

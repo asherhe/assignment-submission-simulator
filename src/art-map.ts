@@ -13,8 +13,8 @@ export const artSources: Record<string, { file: string; width: number; height: n
   'portal-assignment': { file: 'assignment_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'password-note': { file: 'password_note.png', width: 1728, height: 1080, bounds: [0, 0, 1728, 1080] },
   // Keep the second notification at its authored position and stack the first above it.
-  'notification-1': { file: 'notification_1.png', width: 361, height: 197, bounds: [1007, 393, 361, 197] },
-  'notification-2': { file: 'notification_2.png', width: 361, height: 197, bounds: [1007, 602, 361, 197] },
+  'notification-1': { file: 'notification_1.png', width: 361, height: 179, bounds: [1007, 411, 361, 179] },
+  'notification-2': { file: 'notification_2.png', width: 361, height: 179, bounds: [1007, 602, 361, 179] },
   'intro-reaction': { file: 'shocked_man.png', width: 930, height: 529, bounds: canvasBounds },
   'recaptcha-page': { file: 'recaptcha_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'recaptcha-selection-frame': { file: 'frame.png', width: 540, height: 540, bounds: [0, 0, 540, 540] },
