@@ -35,6 +35,7 @@ export class Laptop extends Phaser.Scene {
   preload() { loadArt(this); loadEffects(this); }
 
   create() {
+    // Page art and field text go under the bezel; the notebook hand goes over it.
     this.pageRoot = this.add.container();
     const bezelRoot = this.add.container();
     this.overlayRoot = this.add.container();

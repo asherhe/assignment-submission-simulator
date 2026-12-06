@@ -61,6 +61,10 @@ body {
   padding-block: 0;
 }
 
+.game-input--mirrored {
+  opacity: 0;
+}
+
 .game-input:focus {
   outline: none;
   box-shadow: none;

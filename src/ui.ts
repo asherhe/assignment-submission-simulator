@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fieldPainter } from './field-display.ts';
 import { replayButtonOffset, size, type Rect } from './layout.ts';
 
 export const interfaceTextStyle = {
@@ -189,15 +190,18 @@ export class UI {
     node.setAttribute('autocapitalize', 'off');
     node.spellcheck = false;
     const canvas = this.scene.game.canvas;
+    const [x, y, w, h] = bounds;
+    const fontSize = 36;
+    const inset = 14;
+    let sx = 1;
     const place = () => {
       const viewport = canvas.getBoundingClientRect();
-      const sx = viewport.width / size.width;
+      sx = viewport.width / size.width;
       const sy = viewport.height / size.height;
-      const [x, y, w, h] = bounds;
       Object.assign(node.style, {
         left: `${viewport.left + x * sx}px`, top: `${viewport.top + y * sy}px`,
         width: `${w * sx}px`, height: `${h * sy}px`,
-        fontSize: `${36 * sy}px`, paddingInline: `${14 * sx}px`,
+        fontSize: `${fontSize * sy}px`, paddingInline: `${inset * sx}px`,
       });
     };
     const interactive = () => this.alive && this.canInteract() && node.isConnected && !node.hidden && !node.disabled;
@@ -215,6 +219,30 @@ export class UI {
     document.body.append(node);
     this.fields.push(node);
     this.controls.push({ field: node, enabled: interactive, focus: () => {} });
+    // Keep native editing and focus, but paint the visible field in scene order.
+    const texture = this.scene.textures.createCanvas(`field:${Phaser.Utils.String.UUID()}`, w, h);
+    if (texture) {
+      const rendered = this.add(this.scene.add.image(x, y, texture).setOrigin(0));
+      const { fontStyle, fontFamily } = interfaceTextStyle;
+      const paint = fieldPainter(texture.context, `${fontStyle} ${fontSize}px ${fontFamily}`, fontSize, inset);
+      const redraw = () => {
+        const value = node.value;
+        if (paint({
+          value,
+          focused: document.activeElement === node,
+          start: node.selectionStart ?? value.length,
+          end: node.selectionEnd ?? value.length,
+          scroll: sx > 0 ? node.scrollLeft / sx : 0,
+        }, performance.now())) texture.refresh();
+      };
+      node.classList.add('game-input--mirrored');
+      this.scene.events.on(Phaser.Scenes.Events.UPDATE, redraw);
+      this.cleanups.push(() => {
+        this.scene.events.off(Phaser.Scenes.Events.UPDATE, redraw);
+        rendered.destroy();
+        this.scene.textures.remove(texture);
+      });
+    }
     const observer = new ResizeObserver(place);
     observer.observe(canvas);
     window.addEventListener('resize', place);

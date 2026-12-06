@@ -8,7 +8,7 @@ This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PN
 - Preserve every supplied PNG byte and dimension. Render gameplay art at native size except for the verification grid, whose photos scale uniformly to fit. The opening title fits without stretching, and the reaction uses a centered cover scale clipped by the canvas. Do not edit or re-export the source images.
 - Do not add visible text, shapes, headers, prompts, masks, dimmers, trays, close/back buttons, panels, or placeholders that are absent from the images. The requested 24-hour clock inside the top-right corner of the display is the sole clock exception. Use invisible hit areas over painted controls.
 - The only typed field is the native password input positioned inside the painted password field. Transfer and progress text stay inside the painted assignment bar. Do not replace painted labels with invented labels or add a late label over the painted Submit button.
-- Keep native inputs aligned through canvas movement and resize. Keep the password input active and its plain text visible throughout the login screen, including while the note is onscreen. Remove the input when verification opens.
+- Keep native inputs aligned through canvas movement and resize. Keep the password input active throughout Login, but render its plain text and cursor inside the laptop display below the hand and note. Remove the input when verification opens.
 - Keep the laptop border decorative and noninteractive. Render the supplied browser/page images in their native composition and layering.
 
 ## Current flow and interactions
