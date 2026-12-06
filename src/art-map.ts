@@ -6,6 +6,7 @@ export const titleArt = {
   start: { asset: 'title-start', bounds: canvasBounds },
 };
 export const yippeeAnimation = { key: 'yippee-frames', frameSize: 240, durationMs: 1_160 };
+export const passwordDots = { key: 'password-dots', width: 32, height: 48, count: 4, scale: 0.75 };
 export const artSources: Record<string, { file: string; width: number; height: number; bounds: Rect }> = {
   'laptop-bezel': { file: 'laptop_overlay.png', ...size, bounds: canvasBounds },
   'browser-frame': { file: 'tab_overlay.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },

@@ -149,9 +149,9 @@ test('the standalone Login button is grey and inactive only while the password f
         refresh: () => enabledStates.push(config.enabled()),
       });
     },
-    field: (_bounds, config) => { options = config; return field; },
+    passwordField: (_bounds, config) => { options = config; return field; },
   });
-  assert.equal(options.type, 'text');
+  assert.equal(options.maxLength, 64);
   assert.deepEqual(enabledStates, [false]);
   options.enter();
   login.activate();
@@ -182,7 +182,7 @@ test('the wrong-password layer is visible only while the retained field is marke
       return { setVisible(value) { visible.push(value); return this; } };
     },
     hit: () => ({ refresh() {} }),
-    field: () => field,
+    passwordField: () => field,
   });
   assert.deepEqual(visible, [false]);
   invalid = 'true';

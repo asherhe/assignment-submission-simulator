@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { artSlot } from './art-map.ts';
-import { fieldPainter } from './field-display.ts';
+import { artSlot, passwordDots } from './art-map.ts';
+import { passwordDotAdvance, passwordPainter } from './field-display.ts';
 import {
   replayButtonOffset, size, submissionGlyphOffset,
   type Rect, type Slot, type SubmissionTextField,
@@ -219,12 +219,12 @@ export class UI {
     };
   }
 
-  field(bounds: Rect, options: { label: string; type?: string; maxLength: number; enter: (value: string) => void; input?: () => void }) {
+  passwordField(bounds: Rect, options: { label: string; maxLength: number; enter: () => void; input?: () => void }) {
     const node = document.createElement('input');
     node.className = 'game-input';
     node.style.fontFamily = interfaceTextStyle.fontFamily;
     node.style.fontWeight = interfaceTextStyle.fontStyle;
-    node.type = options.type ?? 'text';
+    node.type = 'password';
     node.maxLength = options.maxLength;
     node.autocomplete = 'off';
     node.setAttribute('aria-label', options.label);
@@ -234,6 +234,9 @@ export class UI {
     const [x, y, w, h] = bounds;
     const fontSize = 36;
     const inset = 14;
+    const dotSource = this.scene.textures.exists(passwordDots.key)
+      ? this.scene.textures.get(passwordDots.key).getSourceImage() : null;
+    const dotSheet = dotSource instanceof HTMLImageElement ? dotSource : null;
     let sx = 1;
     const place = () => {
       const viewport = canvas.getBoundingClientRect();
@@ -243,13 +246,14 @@ export class UI {
         left: `${viewport.left + x * sx}px`, top: `${viewport.top + y * sy}px`,
         width: `${w * sx}px`, height: `${h * sy}px`,
         fontSize: `${fontSize * sy}px`, paddingInline: `${inset * sx}px`,
+        letterSpacing: node.classList.contains('game-input--mirrored') ? `calc(${passwordDotAdvance * sx}px - 1ch)` : '',
       });
     };
     const interactive = () => this.alive && this.canInteract() && node.isConnected && !node.hidden && !node.disabled;
     const key = (event: KeyboardEvent) => {
       if (event.key !== 'Enter' || event.isComposing || event.repeat) return;
       event.preventDefault();
-      if (interactive()) options.enter(node.value);
+      if (interactive()) options.enter();
     };
     const edited = () => {
       node.removeAttribute('aria-invalid');
@@ -261,21 +265,23 @@ export class UI {
     this.fields.push(node);
     this.controls.push({ field: node, enabled: interactive, focus: () => {} });
     // Keep native editing and focus, but paint the visible field in scene order.
-    const texture = this.scene.textures.createCanvas(`field:${Phaser.Utils.String.UUID()}`, w, h);
-    if (texture) {
+    const texture = dotSheet && this.scene.textures.createCanvas(`field:${Phaser.Utils.String.UUID()}`, w, h);
+    if (dotSheet && texture) {
       const rendered = this.add(this.scene.add.image(x, y, texture).setOrigin(0));
-      const { fontStyle, fontFamily } = interfaceTextStyle;
-      const paint = fieldPainter(texture.context, `${fontStyle} ${fontSize}px ${fontFamily}`, fontSize, inset);
+      const paint = passwordPainter(texture.context, dotSheet, inset);
       const redraw = () => {
         const value = node.value;
+        const countBefore = (offset: number) => [...value.slice(0, offset)].length;
         if (paint({
-          value,
+          count: countBefore(value.length),
           focused: document.activeElement === node,
-          start: node.selectionStart ?? value.length,
-          end: node.selectionEnd ?? value.length,
+          start: countBefore(node.selectionStart ?? value.length),
+          end: countBefore(node.selectionEnd ?? value.length),
           scroll: sx > 0 ? node.scrollLeft / sx : 0,
         }, performance.now())) texture.refresh();
       };
+      // Match the native mask's spacing to the painted dots for pointer and keyboard editing.
+      node.style.fontFamily = 'monospace';
       node.classList.add('game-input--mirrored');
       this.scene.events.on(Phaser.Scenes.Events.UPDATE, redraw);
       this.cleanups.push(() => {

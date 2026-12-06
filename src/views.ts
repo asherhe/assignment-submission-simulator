@@ -91,8 +91,8 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       const buttonImage = ui.image(artSlot('portal-login-button'));
       const incorrect = ui.image(artSlot('portal-login-incorrect'))?.setVisible(false);
       browser(game, ui);
-      const field = ui.field(layout.password, {
-        label: 'Painted password field', type: 'text', maxLength: 64,
+      const field = ui.passwordField(layout.password, {
+        label: 'Painted password field', maxLength: 64,
         enter: () => login.activate?.(),
         input: () => login.refresh(),
       });

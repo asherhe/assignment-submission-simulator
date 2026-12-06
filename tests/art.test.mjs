@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { artRevision, artSources } from '../src/art-map.ts';
+import { artRevision, artSources, passwordDots } from '../src/art-map.ts';
 import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
@@ -69,6 +69,12 @@ test('both title layers and the laptop art match the fixed canvas and the reacti
   const canvas = [0, 0, size.width, size.height];
   assert.deepEqual(artSources['laptop-bezel'].bounds, canvas);
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
+});
+
+test('password dot artwork contains four horizontal 32 × 48 slices', () => {
+  const sheet = readFileSync(new URL('../assets/password_dot.png', import.meta.url));
+  assert.deepEqual([passwordDots.count, passwordDots.width, passwordDots.height], [4, 32, 48]);
+  assert.deepEqual([sheet.readUInt32BE(16), sheet.readUInt32BE(20)], [passwordDots.count * passwordDots.width, passwordDots.height]);
 });
 
 test('the three Login layers use the same native placement', () => {
