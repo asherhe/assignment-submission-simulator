@@ -56,6 +56,10 @@ body {
   animation: midnight-vignette-pulse 1s ease-in-out var(--vignette-fade) infinite;
 }
 
+#game.after-midnight.vignette-paused::before {
+  animation-play-state: paused;
+}
+
 @keyframes midnight-vignette-pulse {
   0%, 100% { opacity: var(--vignette-rest-opacity); }
   20% { opacity: 1; }

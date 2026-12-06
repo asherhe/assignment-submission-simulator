@@ -151,7 +151,7 @@ export class Laptop extends Phaser.Scene {
       window.removeEventListener('pointermove', this.trackPointer);
       this.clearView();
       this.frame.destroy();
-      canvas.parentElement?.classList.remove('after-midnight');
+      canvas.parentElement?.classList.remove('after-midnight', 'vignette-paused');
     });
     this.go('title');
     canvas.parentElement?.classList.remove('loading-title');
@@ -240,6 +240,7 @@ export class Laptop extends Phaser.Scene {
 
   showSubmission(message: string, late: boolean) {
     if (this.submissionView) return;
+    this.game.canvas.parentElement?.classList.add('vignette-paused');
     this.effects.stop('heartbeat');
     const root = this.add.container(); this.overlayRoot.add(root);
     this.focus.clear();
@@ -414,7 +415,7 @@ export class Laptop extends Phaser.Scene {
 
   replay(startImmediately = false) {
     this.effects.stop('heartbeat');
-    this.game.canvas.parentElement?.classList.remove('after-midnight');
+    this.game.canvas.parentElement?.classList.remove('after-midnight', 'vignette-paused');
     this.run = new Run(); this.authenticated = false;
     this.noteSeen = false;
     this.go(startImmediately ? 'intro' : 'title', true);

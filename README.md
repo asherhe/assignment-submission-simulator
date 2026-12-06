@@ -42,7 +42,7 @@ Live interface text uses self-hosted [Comic Neue](https://github.com/crozynski/c
 
 ## Timing and persistence
 
-One monotonic clock runs internally from the first login screen through final submission. Upload completion and Submit remain separate. At midnight, a vignette eases in around the game canvas, then pulses once per second with a heartbeat until submission silences the sound. With reduced motion, the vignette stays still. On-time/late classification happens only on a valid final Submit click; midnight never disables it. Reload/replay resets the run and its inputs, timers, and transfer state.
+One monotonic clock runs internally from the first login screen through final submission. Upload completion and Submit remain separate. At midnight, a vignette eases in around the game canvas, then pulses once per second with a heartbeat. Submission pauses the pulse and silences the heartbeat. With reduced motion, the vignette stays still. On-time/late classification happens only on a valid final Submit click; midnight never disables it. Reload/replay resets the run and its inputs, timers, and transfer state.
 
 There is no separate receipt page, display-name input, save button, or leaderboard. Existing browser score data is left untouched, and the current runtime does not write scores.
 
