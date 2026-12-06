@@ -22,7 +22,7 @@ All files and interactions are fictional. No real authentication, system file pi
 
 ## Painted file-picker interaction
 
-The browser remains visible behind the Explorer. The native list scrolls by wheel or Up/Down over a fixed white backing and shows through the painted cutout. The list still has 220 pixels of scroll travel. Neither source PNG is edited. Click the correct row to start its upload, or use the painted explorer Back arrow to cancel. A wrong row shakes the screen and leaves the picker open. There are no added Open/Cancel buttons, selection highlight, arrows, or scrollbar. Row 6, `the FINAL Assignment v3.pdf` (`04/20 15:47`), is the intended file.
+The browser remains visible behind the Explorer. The native list scrolls by wheel or Up/Down over a fixed white backing and shows through the painted cutout. The list still has 220 pixels of scroll travel. Neither source PNG is edited. Click the correct row to start its upload, or press Escape to close the picker. The painted arrows are decorative. A wrong row shakes the screen and leaves the picker open. There are no added Open/Cancel buttons, selection highlight, arrows, or scrollbar. Row 6, `the FINAL Assignment v3.pdf` (`04/20 15:47`), is the intended file.
 
 ## Painted verification interaction
 

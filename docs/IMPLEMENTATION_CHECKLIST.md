@@ -12,7 +12,7 @@ Current revision verified on 2026-12-05. Exact production evidence is recorded b
 - [x] The visible game contains only supplied art and the permitted password/bar content, with hit areas aligned to painted controls.
 - [x] Note auto-open/dismiss/reopen, password retry/Enter/editing, focus, native input hiding, and resizing work.
 - [x] The original verification frame/prompt renders unchanged; all nine native photos are reachable by horizontal/vertical pan inside its painted body. Clear choices do nothing; grass photos become supplied clear photos; clearing five opens the assignment. Blocked login input is removed and no hits pass through.
-- [x] All eight painted explorer rows are accessible by wheel/Up/Down in the existing window; row click opens directly, painted Back cancels, and the intended row 6 (`the FINAL Assignment v3.pdf`, `04/20 15:47`) starts transfer. Wrong rows recover with bar-only feedback, without invented controls.
+- [x] All eight painted explorer rows are accessible by wheel/Up/Down in the existing window; row click opens directly, Escape closes the picker, and the intended row 6 (`the FINAL Assignment v3.pdf`, `04/20 15:47`) starts transfer. Wrong rows recover with bar-only feedback, without invented controls.
 - [x] Passive/boosted upload, separate Submit, midnight/late result, duplicate guards, and replay cleanup work.
 - [x] Existing score data is not modified by the current runtime.
 - [x] TypeScript, tests, production build, and diff checks pass; actual production-browser evidence is recorded.

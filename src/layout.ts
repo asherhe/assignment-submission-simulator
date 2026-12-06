@@ -49,7 +49,6 @@ export const layout = {
     photoTop + Math.floor(i / 3) * (photoSize + photoGap),
     photoSize, photoSize,
   ] as Rect),
-  explorerBack: [441, 348, 55, 50] as Rect,
   // Keep the existing scroll range and keyboard row alignment inside the irregular cutout.
   explorerViewport: [441, 462, 900, 270] as Rect,
   fileContentHeight: 490,

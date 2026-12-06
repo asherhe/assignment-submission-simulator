@@ -242,7 +242,6 @@ export class Laptop extends Phaser.Scene {
     const list = explorerPaneBands.map(band => ({ band, image: ui.image(slot) }));
     const frame = artSlot('explorer-base');
     ui.image(frame);
-    ui.hit(layout.explorerBack, () => this.go('assignment'));
     const rows = this.add.container(); root.add(rows);
     layout.fileRows.forEach((bounds, index) => {
       const control = ui.hit(bounds, () => this.chooseFile(index), {

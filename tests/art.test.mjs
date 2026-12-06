@@ -118,7 +118,6 @@ test('painted explorer rows preserve filenames and scroll to the uniquely intend
   assert.equal(files.filter(file => file.name === target.filename).length, 1);
   assert.equal(layout.fileRows.length, files.length);
   assert.ok(inside(layout.explorerViewport, [420, 450, 930, 300]));
-  assert.ok(inside(layout.explorerBack, [430, 340, 75, 70]));
   const scrollLimit = layout.fileContentHeight - layout.explorerViewport[3];
   assert.ok(scrollLimit > 0);
   const [x, y, w, h] = layout.fileRows.at(-1);
