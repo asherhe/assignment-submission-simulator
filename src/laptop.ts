@@ -247,7 +247,7 @@ export class Laptop extends Phaser.Scene {
     this.clearView();
     if (this.beat === 'verification' && beat !== 'verification') this.run.cancelVerification();
     this.beat = beat;
-    this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction');
+    this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction' && beat !== 'lock-in');
     const root = this.add.container(); this.pageRoot.add(root);
     this.view = new UI(this, root, () => this.beat !== 'verification', () => this.focus.pointer());
     if (outgoingTitle) {

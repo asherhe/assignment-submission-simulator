@@ -39,7 +39,7 @@ function inside([x, y, w, h], [bx, by, bw, bh]) {
 
 test('supplied PNGs retain exact bytes and match their mapped dimensions', () => {
   const files = readdirSync(new URL('../src/art/', import.meta.url)).filter(name => name.endsWith('.png')).sort();
-  assert.deepEqual(files, [...Object.keys(expectedBlobs), 'assignment_page_blank.png', 'notification_1.png', 'notification_2.png'].sort());
+  assert.deepEqual(files, [...Object.keys(expectedBlobs), 'assignment_page_blank.png', 'notification_1.png', 'notification_2.png', 'lock_in.png'].sort());
   assert.deepEqual(Object.values(artSources).map(source => source.file).sort(), files);
   const canvas = [0, 0, size.width, size.height];
   for (const source of Object.values(artSources)) {
@@ -49,7 +49,7 @@ test('supplied PNGs retain exact bytes and match their mapped dimensions', () =>
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
     assert.equal(png.readUInt32BE(16), source.width, `${source.file} width`);
     assert.equal(png.readUInt32BE(20), source.height, `${source.file} height`);
-    if (source !== artSources['intro-reaction']) {
+    if (source !== artSources['intro-reaction'] && source !== artSources['intro-lock-in']) {
       assert.deepEqual(source.bounds.slice(2), [source.width, source.height], `${source.file} placement must be native size`);
     }
     // Only the file list extends past the canvas and is clipped at render time.
@@ -69,6 +69,7 @@ test('the five title layers and the laptop art match the fixed canvas and the re
   const canvas = [0, 0, size.width, size.height];
   assert.deepEqual(artSources['laptop-bezel'].bounds, canvas);
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
+  assert.deepEqual(artSources['intro-lock-in'].bounds, canvas);
 });
 
 test('password dot artwork contains four horizontal 32 × 48 slices', () => {

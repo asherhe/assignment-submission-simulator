@@ -6,9 +6,10 @@ import type { Laptop } from './laptop.ts';
 import { drawTitle } from './title.ts';
 import type { UI } from './ui.ts';
 
-export type Beat = 'title' | 'intro' | 'reaction' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
+export type Beat = 'title' | 'intro' | 'reaction' | 'lock-in' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
 
 const reactionDurationMs = 1_800;
+const lockInDurationMs = 1_500;
 
 function browser(game: Laptop, ui: UI) {
   ui.image(artSlot('browser-frame'));
@@ -63,13 +64,17 @@ export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now:
         game.effects.play('notification');
       });
       const untilReaction = ui.after(introLeadInMs + 4_000, () => game.go('reaction'));
-      // Include the title exit and camera pan so login still begins at 23:59:30.
-      return () => game.showClock(-(untilReaction.getRemaining() + reactionDurationMs));
+      // Count down through both cutaway images so login still begins at 23:59:30.
+      return () => game.showClock(-(untilReaction.getRemaining() + reactionDurationMs + lockInDurationMs));
     }
     case 'reaction':
       ui.image(artSlot('intro-reaction'), 'cover');
       game.effects.play('reaction');
-      ui.after(reactionDurationMs, () => game.go('login'));
+      ui.after(reactionDurationMs, () => game.go('lock-in'));
+      return;
+    case 'lock-in':
+      ui.image(artSlot('intro-lock-in'), 'cover');
+      ui.after(lockInDurationMs, () => game.go('login'));
       return;
     case 'default':
       ui.image(artSlot('default-page'));

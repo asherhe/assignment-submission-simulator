@@ -190,7 +190,7 @@ test('reduced motion shows the full title without entrance or floating tweens', 
   assert.deepEqual(tweens, []);
 });
 
-test('opening notifications slide in from offscreen and stack before the reaction and login', () => {
+test('opening notifications slide in from offscreen and stack before the reaction, lock-in, and login', () => {
   const images = [];
   const transitions = [];
   const tweens = [];
@@ -232,7 +232,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
   tickIntro(0);
   reactionTimer.remaining -= second - leadInMs;
   tickIntro(0); // The cutscene timer, not the gameplay clock, controls the preview.
-  assert.deepEqual(clock, ['23:59:23', '23:59:24', '23:59:26']);
+  assert.deepEqual(clock, ['23:59:21', '23:59:22', '23:59:24']);
   assert.deepEqual(cues, []);
   const [, upperY] = artSlot('notification-1').bounds;
   const [leftX, bottomY, , height] = artSlot('notification-2').bounds;
@@ -277,7 +277,15 @@ test('opening notifications slide in from offscreen and stack before the reactio
   assert.equal(pending.length, 1);
   assert.equal(pending[0].ms, 1_800);
   next();
-  assert.deepEqual(transitions, ['reaction', 'login']);
+  assert.deepEqual(transitions, ['reaction', 'lock-in']);
+
+  game.beat = 'lock-in';
+  assert.equal(drawView(game, ui), undefined);
+  assert.deepEqual(images.at(-1), ['intro-lock-in', 'cover']);
+  assert.equal(pending.length, 1);
+  assert.equal(pending[0].ms, 1_500);
+  next();
+  assert.deepEqual(transitions, ['reaction', 'lock-in', 'login']);
 });
 
 test('the standalone Login button is grey and inactive only while the password field is empty', () => {
