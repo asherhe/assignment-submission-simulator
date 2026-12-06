@@ -52,7 +52,7 @@ export class Laptop extends Phaser.Scene {
     this.overlayRoot = this.add.container();
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note or CAPTCHA. Arrow keys scroll the file list.');
+    canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Press any key to start from the title screen. Painted controls support Tab and Enter. Escape dismisses the note or CAPTCHA. Arrow keys scroll the file list.');
     this.focus = new Focus(canvas, () => this.submissionView?.controls ?? this.verificationView?.controls ?? this.listView?.controls ?? [
       ...(this.view?.controls ?? []), ...(this.noteView?.ui.controls ?? []),
     ]);
@@ -131,9 +131,10 @@ export class Laptop extends Phaser.Scene {
       window.removeEventListener('pointermove', this.trackPointer);
       this.clearView();
       this.frame.destroy();
-      canvas.parentElement?.classList.remove('show-title', 'after-midnight');
+      canvas.parentElement?.classList.remove('after-midnight');
     });
     this.go('title');
+    canvas.parentElement?.classList.remove('loading-title');
     startMusic();
   }
 
@@ -198,7 +199,6 @@ export class Laptop extends Phaser.Scene {
     this.clearView();
     if (this.beat === 'verification' && beat !== 'verification') this.run.cancelVerification();
     this.beat = beat;
-    this.game.canvas.parentElement?.classList.toggle('show-title', beat === 'title');
     this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction');
     const root = this.add.container(); this.pageRoot.add(root);
     this.view = new UI(this, root, () => this.beat !== 'verification', () => this.focus.pointer());

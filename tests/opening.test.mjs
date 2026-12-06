@@ -1,9 +1,48 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { artSlot } from '../src/art-map.ts';
-import { layout } from '../src/layout.ts';
+import { artSlot, titleArt } from '../src/art-map.ts';
+import { canvasBounds, layout } from '../src/layout.ts';
 import { clock24 } from '../src/run.ts';
 import { drawView } from '../src/views.ts';
+
+test('the title draws both canvas layers and floats only the start prompt in a 4:5 loop', () => {
+  const layers = [];
+  const tweens = [];
+  const tick = drawView({ beat: 'title' }, {
+    image(slot) {
+      const [x, y] = slot.bounds;
+      const layer = { slot, x, y, setPosition(x, y) { this.x = x; this.y = y; } };
+      layers.push(layer);
+      return layer;
+    },
+    tween: config => tweens.push(config),
+  });
+  assert.equal(tick, undefined); // Only player input advances the title.
+  assert.deepEqual(layers.map(({ slot }) => slot), [titleArt.base, titleArt.start]);
+  for (const { slot } of layers) assert.deepEqual(slot.bounds, canvasBounds);
+  assert.equal(tweens.length, 1);
+  const [float] = tweens;
+  assert.equal(float.duration, 9000);
+  assert.equal(float.repeat, -1);
+  assert.equal(float.ease, 'Linear');
+  const turn = 2 * Math.PI;
+  assert.equal(float.phase, turn);
+  const [base, start] = layers;
+  const at = phase => {
+    float.targets.phase = phase;
+    float.onUpdate();
+    assert.deepEqual([base.x, base.y], [0, 0]);
+    return { x: start.x, y: start.y };
+  };
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9);
+  const first = at(Math.PI / 8);
+  near(first.x, 18);
+  near(at(Math.PI / 20).y, 10);
+  near(at(Math.PI / 8 + turn / 4).x, first.x);
+  near(at(Math.PI / 8 + turn / 5).y, first.y);
+  assert.ok(Math.abs(at(Math.PI / 8 + turn / 5).x - first.x) > 1);
+  assert.ok(Math.abs(at(Math.PI / 8 + turn / 4).y - first.y) > 1);
+});
 
 test('opening notifications slide in from offscreen and stack before the reaction and login', () => {
   const images = [];
@@ -13,7 +52,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
   const cues = [];
   const clock = [];
   const game = {
-    beat: 'title', go: beat => transitions.push(beat),
+    beat: 'intro', go: beat => transitions.push(beat),
     effects: { play: key => cues.push(key) },
     showClock: elapsed => clock.push(clock24(elapsed)),
   };
@@ -35,11 +74,6 @@ test('opening notifications slide in from offscreen and stack before the reactio
   };
   const next = () => pending.shift().callback();
 
-  drawView(game, ui);
-  assert.deepEqual(images, []);
-  assert.deepEqual(pending, []); // Title waits for input, not a timer.
-
-  game.beat = 'intro';
   const tickIntro = drawView(game, ui);
   assert.deepEqual(images, ['default-page', 'browser-frame']);
   assert.equal(pending.length, 3);

@@ -61,9 +61,11 @@ test('supplied PNGs retain exact bytes and match their mapped dimensions', () =>
   assert.equal(artRevision, '7e112e10aa63bc1f49981e50519c256d529e5cc7');
 });
 
-test('the title and laptop art match the fixed canvas and the reaction targets the full canvas', () => {
-  const title = readFileSync(new URL('../assets/title_screen.png', import.meta.url));
-  assert.deepEqual([title.readUInt32BE(16), title.readUInt32BE(20)], [size.width, size.height]);
+test('both title layers and the laptop art match the fixed canvas and the reaction targets it', () => {
+  for (const layer of ['base', 'start']) {
+    const title = readFileSync(new URL(`../assets/title_screen_${layer}.png`, import.meta.url));
+    assert.deepEqual([title.readUInt32BE(16), title.readUInt32BE(20)], [size.width, size.height]);
+  }
   const canvas = [0, 0, size.width, size.height];
   assert.deepEqual(artSources['laptop-bezel'].bounds, canvas);
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);

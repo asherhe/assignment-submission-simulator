@@ -99,3 +99,10 @@ export function replayButtonOffset(phase: number) {
     y: 5 * Math.sin(4 * phase + Math.PI / 4),
   };
 }
+
+export function titleStartOffset(phase: number) {
+  return {
+    x: 8 * Math.sin(3 * phase),
+    y: 5 * Math.sin(4 * phase + Math.PI / 4),
+  };
+}

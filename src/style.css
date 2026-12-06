@@ -26,12 +26,14 @@ body {
   height: 100%;
 }
 
-/* The title has the same aspect ratio as the centered FIT canvas. */
-#game.show-title::after {
+/* Show a static title until Phaser has loaded the art and can draw the scene. */
+#game.loading-title::after {
   content: '';
   position: fixed;
   inset: 0;
-  background: #fff url('../assets/title_screen.png') center / contain no-repeat;
+  background:
+    url('../assets/title_screen_start.png') center / contain no-repeat,
+    #fff url('../assets/title_screen_base.png') center / contain no-repeat;
   pointer-events: none;
 }
 
