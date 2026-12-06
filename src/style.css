@@ -35,6 +35,28 @@ body {
   pointer-events: none;
 }
 
+/* Fit the vignette to the canvas too, leaving any letterboxing untouched. */
+#game::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: url('../assets/layout/midnight-vignette.svg') center / contain no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#game.after-midnight::before {
+  opacity: 1;
+  transition: opacity 900ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #game.after-midnight::before {
+    transition: none;
+  }
+}
+
 #game canvas {
   display: block;
   outline: none;

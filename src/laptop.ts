@@ -123,7 +123,7 @@ export class Laptop extends Phaser.Scene {
       window.removeEventListener('pointermove', this.trackPointer);
       this.clearView();
       this.frame.destroy();
-      canvas.parentElement?.classList.remove('show-title');
+      canvas.parentElement?.classList.remove('show-title', 'after-midnight');
     });
     this.go('title');
     startMusic();
@@ -133,6 +133,7 @@ export class Laptop extends Phaser.Scene {
     const now = this.now();
     this.tick?.(now);
     if (this.beat === 'intro') return; // The intro view uses the cutscene clock.
+    this.game.canvas.parentElement?.classList.toggle('after-midnight', this.run.isLate(now));
     if (this.run.startedAt !== null) this.showClock(this.run.elapsed(now));
     else this.clockText.setVisible(false);
   }
@@ -360,6 +361,7 @@ export class Laptop extends Phaser.Scene {
   }
 
   replay(startImmediately = false) {
+    this.game.canvas.parentElement?.classList.remove('after-midnight');
     this.run = new Run(); this.authenticated = false;
     this.noteSeen = false;
     this.go(startImmediately ? 'intro' : 'title', true);
