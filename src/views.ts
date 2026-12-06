@@ -97,11 +97,16 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       ui.image(artSlot('recaptcha-page'));
       const photos = shuffleVerificationPhotos();
       const selected = new Set<number>();
+      let selectionVersion = 0;
       photos.forEach((photo, index) => {
         const updateTile = ui.photoChoice(artSlot(photo.asset, layout.photoTiles[index]), () => {
           if (!selected.delete(index)) selected.add(index);
-          updateTile(selected.has(index));
-          if (photos.every((item, i) => item.grass === selected.has(i))) game.finishVerification();
+          const version = ++selectionVersion;
+          const correct = photos.every((item, i) => item.grass === selected.has(i));
+          // Let the final selection animate; an intervening click invalidates this completion.
+          updateTile(selected.has(index), correct ? () => {
+            if (version === selectionVersion) game.finishVerification();
+          } : undefined);
         });
       });
       return;

@@ -6,9 +6,9 @@ import { artRevision, artSources } from '../src/art-map.ts';
 import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
-// Immutable origin/art@7e112e1 PNG blobs define the presentation. Tests protect
-// source bytes and native placements while code follows the painted controls.
-const originalBlobs = {
+// Protect the source bytes and native placements of installed artwork, including
+// the updated verification exports installed after the origin/art@7e112e1 baseline.
+const expectedBlobs = {
   'laptop_overlay.png': 'dfd7c6de2b7cb2cf8841f3b3e0b21f2e813d44fb',
   'assignment_page.png': '21ea75d45409850331c64cb081777f3317501ba6',
   'default_page.png': '4668036b106b7c888bb7e6bc84b5fcfa43a80b09',
@@ -18,7 +18,8 @@ const originalBlobs = {
   'shocked_man.png': '8835e616adbeb0e173bfb18545402d335f78bda8',
   'explorer_base.png': '424448e3c06606a4dfd9a8aa0aa86faae44dc1b8',
   'explorer_list.png': '8ff8d11aab07126fea251ce28220edce3536b30b',
-  'recaptcha_page.png': '702be8d0360796514c3a4fea2cd59805cbd948c2',
+  'recaptcha_page.png': '2090d1ad6a05984e681127922760a33caeed99e8',
+  'frame.png': 'a29558f3a38e81d45cd24e896e3b2cee7c03f8fe',
   'grass_1.png': 'f0bae65e714153b9665f7d8278ab58e3b7185099',
   'grass_2.png': 'cbe3c17e014d143351bcd6a22a2b0960d19585dc',
   'grass_3.png': 'c081ce349ebe0c39cfe75ad9f2643b32c9cc3150',
@@ -36,13 +37,13 @@ function inside([x, y, w, h], [bx, by, bw, bh]) {
 
 test('supplied PNGs retain exact bytes and match their mapped dimensions', () => {
   const files = readdirSync(new URL('../src/art/', import.meta.url)).filter(name => name.endsWith('.png')).sort();
-  assert.deepEqual(files, [...Object.keys(originalBlobs), 'assignment_page_blank.png', 'notification_1.png', 'notification_2.png'].sort());
+  assert.deepEqual(files, [...Object.keys(expectedBlobs), 'assignment_page_blank.png', 'notification_1.png', 'notification_2.png'].sort());
   assert.deepEqual(Object.values(artSources).map(source => source.file).sort(), files);
   const canvas = [0, 0, size.width, size.height];
   for (const source of Object.values(artSources)) {
     const png = readFileSync(new URL(`../src/art/${source.file}`, import.meta.url));
     const blob = createHash('sha1').update(`blob ${png.length}\0`).update(png).digest('hex');
-    if (source.file in originalBlobs) assert.equal(blob, originalBlobs[source.file], `${source.file} source bytes changed`);
+    if (source.file in expectedBlobs) assert.equal(blob, expectedBlobs[source.file], `${source.file} source bytes changed`);
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
     assert.equal(png.readUInt32BE(16), source.width, `${source.file} width`);
     assert.equal(png.readUInt32BE(20), source.height, `${source.file} height`);
@@ -154,11 +155,14 @@ test('the scrolling list stays inside the fixed cutout bands at either scroll li
 
 test('all nine square photos fit as a fixed 3 × 3 grid inside the painted body', () => {
   assert.deepEqual(artSources['recaptcha-page'].bounds, [246, 140, 1199, 670]);
-  assert.deepEqual(layout.verificationBody, [640, 425, 400, 320]);
+  assert.deepEqual(layout.verificationBody, [606, 444, 384, 314]);
   assert.equal(layout.photoTiles.length, 9);
+  const frameRatio = artSources['recaptcha-selection-frame'].width / artSources['grass-1'].width;
   layout.photoTiles.forEach((tile, i) => {
-    assert.deepEqual(tile, [686 + (i % 3) * 104, 431 + Math.floor(i / 3) * 104, 100, 100]);
-    assert.ok(inside(tile, layout.verificationBody));
+    assert.deepEqual(tile, [649 + (i % 3) * 102, 452 + Math.floor(i / 3) * 102, 94, 94]);
+    const [x, y, w, h] = tile;
+    const overhang = w * (frameRatio - 1) / 2;
+    assert.ok(inside([x - overhang, y - overhang, w * frameRatio, h * frameRatio], layout.verificationBody));
   });
   for (const { asset } of verificationPhotos) {
     assert.equal(artSources[asset].width, artSources[asset].height);

@@ -14,6 +14,7 @@ export const artSources: Record<string, { file: string; width: number; height: n
   'notification-2': { file: 'notification_2.png', width: 361, height: 197, bounds: [1007, 602, 361, 197] },
   'intro-reaction': { file: 'shocked_man.png', width: 930, height: 529, bounds: canvasBounds },
   'recaptcha-page': { file: 'recaptcha_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
+  'recaptcha-selection-frame': { file: 'frame.png', width: 540, height: 540, bounds: [0, 0, 540, 540] },
   'explorer-base': { file: 'explorer_base.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'explorer-list': { file: 'explorer_list.png', width: 1199, height: 670, bounds: [246, 462, 1199, 670] },
   // The randomized verification grid supplies each photo's render bounds.

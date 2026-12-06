@@ -1,6 +1,6 @@
 # Installed PNG specification
 
-Art is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` for this integration pass. All **19 PNGs** retain their source bytes, original dimensions, painted text, and composition.
+The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The installed PNGs retain their source bytes, including the updated `assets/layout/recaptcha_page.png` and `assets/recaptcha/frame.png`.
 
 | Files | Native dimensions | Placement / use |
 | --- | --- | --- |
@@ -10,9 +10,10 @@ Art is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` for this integration
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
 | `notification_1.png`, `notification_2.png` | 361 × 197 | Painted notifications stacked in the default page; exported from the notification layers of `assets/layout/notification_1.paint` and `notification_2.paint` (`art` commit `593555f`) |
 | `shocked_man.png` | 930 × 529 | Centered cover scale across the full canvas, with the laptop overlay hidden |
-| `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Shuffled 3 × 3 grid scaled uniformly to fit the painted `(640,425,400,320)` body |
+| `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Shuffled 3 × 3 grid scaled uniformly to fit the painted `(606,444,384,314)` body |
+| `frame.png` | 540 × 540 | Centered on each selected photo and scaled by the same factor as a full-size photo |
 
-The design canvas is **1728 × 1080**. Gameplay art renders at native size except for the verification photos, and Phaser FIT uniformly scales the fixed canvas for the viewport. The opening `assets/title_screen.png` matches the canvas aspect and is fitted without stretching or cropping. The reaction fills the canvas without stretching and is clipped at the sides.
+The design canvas is **1728 × 1080**. Gameplay art renders at native size except for the verification photos and selection frame, and Phaser FIT uniformly scales the fixed canvas for the viewport. The opening `assets/title_screen.png` matches the canvas aspect and is fitted without stretching or cropping. The reaction fills the canvas without stretching and is clipped at the sides.
 
 `src/art-map.ts` maps source files; `src/layout.ts` records native placement and invisible hit areas over painted controls. The current flow uses no custom headings, chat, tray, masks, prompts, panels, close/back buttons, receipt page, or leaderboard UI. The clock at the top-right of the display, rendered password field, verification selection marks, and transfer/result content are the only code-rendered additions.
 
@@ -26,4 +27,4 @@ The browser remains visible behind the Explorer. The native list scrolls by whee
 
 ## Painted verification interaction
 
-The original `recaptcha_page.png` renders whole at `(246,140)` and already contains the prompt “Touch all images of grass:”. A shuffled, fully visible 3 × 3 grid fits inside its painted body `(640,425,400,320)` without cropping or editing the source PNGs. Click a tile or use Tab and Enter to toggle its checkmark. The assignment opens as soon as exactly the five grass tiles are selected. No Verify button is needed, and the login input is removed while verification is active.
+The updated `recaptcha_page.png` renders whole at `(246,140)` and already contains the prompt “Touch all images of grass:”. A shuffled, fully visible 3 × 3 grid fits inside its painted body `(606,444,384,314)` without cropping or editing the source PNGs. Click a tile or use Tab and Enter to toggle it. Selected photos animate to 90% size and 60% opacity, with the painted frame centered above them. The assignment opens after the last tile animates if exactly the five grass tiles are selected. No Verify button is needed, and the login input is removed while verification is active.

@@ -5,9 +5,11 @@ export const size = Object.freeze({ width: 1728, height: 1080 });
 export const canvasBounds: Rect = [0, 0, size.width, size.height];
 export const screen: Rect = [246, 140, 1199, 670];
 
-const verificationBody: Rect = [640, 425, 400, 320];
-const photoSize = 100;
-const photoGap = 4;
+// Rectangular inset of the white area below the painted CAPTCHA prompt.
+const verificationBody: Rect = [606, 444, 384, 314];
+const photoGap = 8;
+const photoPadding = 8; // Keep the larger selection frame clear of the white area's edges.
+const photoSize = Math.floor((Math.min(verificationBody[2], verificationBody[3]) - 2 * photoPadding - 2 * photoGap) / 3);
 const gridSize = 3 * photoSize + 2 * photoGap;
 const photoLeft = verificationBody[0] + (verificationBody[2] - gridSize) / 2;
 const photoTop = verificationBody[1] + (verificationBody[3] - gridSize) / 2;
