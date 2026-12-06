@@ -36,7 +36,7 @@ The two opening notifications use the painted artwork from the `art` branch. Eac
 
 The canvas is locked to **1728 × 1080 (16:10)**, matching the laptop overlay. The title keeps its original aspect ratio and stays fully visible, with white margins when the viewport differs. The surprised face fills the canvas without the laptop overlay; it scales uniformly and is cropped at the sides. The code's invisible hit areas and native password input follow the painted controls.
 
-See [the installed asset guide](src/art/README.md), [art inventory](docs/ART_CATALOG.md), and [current implementation plan](docs/IMPLEMENTATION_HANDOFF.md).
+See [the installed asset guide](src/art/README.md), [art inventory](docs/ART_CATALOG.md), and [current implementation plan](docs/IMPLEMENTATION_HANDOFF.md). Sound effect credits and licenses are in [Sound effect sources](assets/sfx/SOURCES.md).
 
 Live interface text uses self-hosted [Comic Neue](https://github.com/crozynski/comicneue/tree/ef5be72411141d01f0b865df8edb47e552c11c3c) in bold under the [SIL Open Font License](public/fonts/comic-neue/OFL.txt). Lettering painted into the artwork is unchanged.
 
