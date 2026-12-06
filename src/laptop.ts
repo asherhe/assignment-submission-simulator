@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
 import { account, files, target } from './fixtures.ts';
-import { layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
+import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
 import { clock24, Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
 import { Focus, UI } from './ui.ts';
@@ -15,10 +15,9 @@ export class Laptop extends Phaser.Scene {
   authenticated = false;
   private noteSeen = false;
   private pageRoot!: Phaser.GameObjects.Container;
-  private listRoot!: Phaser.GameObjects.Container;
   private overlayRoot!: Phaser.GameObjects.Container;
   private clockText!: Phaser.GameObjects.Text;
-  private listCamera!: Phaser.Cameras.Scene2D.Camera;
+  private positionFileList?: (scroll: number) => void;
   private focus!: Focus;
   private frame!: UI;
   private view?: UI;
@@ -37,18 +36,13 @@ export class Laptop extends Phaser.Scene {
 
   create() {
     this.pageRoot = this.add.container();
-    this.listRoot = this.add.container();
     const bezelRoot = this.add.container();
     this.overlayRoot = this.add.container();
-    this.cameras.main.ignore(this.listRoot);
-    const [x, y, w, h] = layout.explorerViewport;
-    this.listCamera = this.cameras.add(x, y, w, h).setScroll(x, y).ignore([this.pageRoot, bezelRoot, this.overlayRoot]);
-    this.listCamera.visible = this.listCamera.inputEnabled = false;
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note. Arrow keys scroll the file list.');
-    this.focus = new Focus(canvas, () => this.submissionView?.controls ?? [
-      ...(this.view?.controls ?? []), ...(this.listView?.controls ?? []), ...(this.noteView?.controls ?? []),
+    this.focus = new Focus(canvas, () => this.submissionView?.controls ?? this.listView?.controls ?? [
+      ...(this.view?.controls ?? []), ...(this.noteView?.controls ?? []),
     ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
@@ -130,11 +124,18 @@ export class Laptop extends Phaser.Scene {
     this.submissionView?.destroy(); this.submissionView = undefined;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
-    this.listCamera.visible = this.listCamera.inputEnabled = false;
+    this.positionFileList = undefined;
   }
 
   go(beat: Beat, redraw = false) {
     if (this.view && this.beat === beat && !redraw) return;
+    if (beat === 'downloads' && this.beat === 'assignment') {
+      // Keep the actual browser scene underneath the picker, including live upload progress.
+      this.focus.clear();
+      this.beat = beat;
+      this.drawFiles();
+      return;
+    }
     this.clearView();
     this.beat = beat;
     this.game.canvas.parentElement?.classList.toggle('show-title', beat === 'title');
@@ -143,7 +144,6 @@ export class Laptop extends Phaser.Scene {
     this.view = new UI(this, root, () => true, () => this.focus.pointer());
     this.tick = drawView(this, this.view) ?? undefined;
     if (beat === 'login') this.run.start(this.now());
-    if (beat === 'downloads') this.drawFiles();
     if (beat !== 'login') this.game.canvas.focus({ preventScroll: true });
     else if (!this.noteSeen) { this.noteSeen = true; this.openNote(); }
     else this.focusPassword();
@@ -230,12 +230,29 @@ export class Laptop extends Phaser.Scene {
   }
 
   private drawFiles() {
-    const root = this.add.container(); this.listRoot.add(root);
-    const ui = new UI(this, root, () => this.beat === 'downloads' && !this.noteOpen, () => this.focus.pointer());
+    const root = this.add.container(); this.pageRoot.add(root);
+    const ui = new UI(this, root, () => this.beat === 'downloads', () => this.focus.pointer());
     this.listView = ui;
-    ui.image(artSlot('explorer-list'));
+    // Block pointer input to the visible but inactive browser without adding a visual scrim.
+    root.add(this.add.zone(0, 0, size.width, size.height).setOrigin(0).setInteractive());
+    const backing = this.add.graphics().fillStyle(0xffffff);
+    for (const band of explorerPaneBands) backing.fillRect(...band);
+    root.add(backing);
+    const slot = artSlot('explorer-list');
+    const list = explorerPaneBands.map(band => ({ band, image: ui.image(slot) }));
+    const frame = artSlot('explorer-base');
+    ui.image(frame);
+    ui.hit(layout.explorerBack, () => this.go('assignment'));
+    const rows = this.add.container(); root.add(rows);
     layout.fileRows.forEach((bounds, index) => {
-      const control = ui.hit(bounds, () => this.chooseFile(index));
+      const control = ui.hit(bounds, () => this.chooseFile(index), {
+        parent: rows,
+        clip: (x, y) => {
+          const screenY = y - this.listScroll;
+          return isInExplorerPane(x, screenY) &&
+            this.textures.getPixelAlpha(Math.floor(x - frame.bounds[0]), Math.floor(screenY - frame.bounds[1]), frame.asset) === 0;
+        },
+      });
       control.focus = focused => {
         if (!focused) return;
         const [, vy, , vh] = layout.explorerViewport;
@@ -243,15 +260,22 @@ export class Laptop extends Phaser.Scene {
         else if (bounds[1] + bounds[3] - this.listScroll > vy + vh) this.scrollFiles(bounds[1] + bounds[3] - this.listScroll - vy - vh);
       };
     });
+    this.positionFileList = scroll => {
+      rows.y = -scroll;
+      for (const { band, image } of list) {
+        if (!image) continue;
+        const crop = explorerListCrop(band, slot.bounds, scroll);
+        image.setY(slot.bounds[1] - scroll).setVisible(!!crop);
+        if (crop) image.setCrop(...crop);
+      }
+    };
     this.listScroll = 0;
-    const [x, y] = layout.explorerViewport;
-    this.listCamera.setViewport(x, y, layout.explorerViewport[2], layout.explorerViewport[3]).setScroll(x, y);
-    this.listCamera.visible = this.listCamera.inputEnabled = true;
+    this.positionFileList(0);
   }
 
   scrollFiles(delta: number) {
     this.listScroll = Math.max(0, Math.min(layout.fileContentHeight - layout.explorerViewport[3], this.listScroll + delta));
-    this.listCamera.setScroll(layout.explorerViewport[0], layout.explorerViewport[1] + this.listScroll);
+    this.positionFileList?.(this.listScroll);
   }
 
   private chooseFile(index: number) {

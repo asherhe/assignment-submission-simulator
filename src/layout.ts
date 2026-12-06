@@ -12,6 +12,25 @@ const gridSize = 3 * photoSize + 2 * photoGap;
 const photoLeft = verificationBody[0] + (verificationBody[2] - gridSize) / 2;
 const photoTop = verificationBody[1] + (verificationBody[3] - gridSize) / 2;
 
+// Three rectangles cover the hand-painted cutout without spilling past the outer frame.
+// The opaque rim, drawn above these bands, hides their rectangular edges.
+export const explorerPaneBands: readonly Rect[] = [
+  [463, 435, 857, 34],
+  [455, 469, 890, 275],
+  [455, 744, 289, 7],
+];
+
+export function explorerListCrop([x, y, w, h]: Rect, [imageX, imageY, , imageH]: Rect, scroll: number): Rect | undefined {
+  const top = Math.max(0, y - imageY + scroll);
+  const bottom = Math.min(imageH, y + h - imageY + scroll);
+  return bottom > top ? [x - imageX, top, w, bottom - top] : undefined;
+}
+
+export function isInExplorerPane(x: number, y: number) {
+  return explorerPaneBands.some(([left, top, width, height]) =>
+    x >= left && x < left + width && y >= top && y < top + height);
+}
+
 // Positions use the same fixed coordinate system as the painted controls.
 export const layout = {
   password: [849, 609, 306, 47] as Rect,
@@ -31,6 +50,7 @@ export const layout = {
     photoSize, photoSize,
   ] as Rect),
   explorerBack: [441, 348, 55, 50] as Rect,
+  // Keep the existing scroll range and keyboard row alignment inside the irregular cutout.
   explorerViewport: [441, 462, 900, 270] as Rect,
   fileContentHeight: 490,
   fileRows: [12, 73, 129, 190, 253, 311, 371, 431].map(y => [441, 462 + y, 900, 50] as Rect),

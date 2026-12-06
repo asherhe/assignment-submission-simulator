@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { artRevision, artSources } from '../src/art-map.ts';
-import { layout, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
+import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
 // Immutable origin/art@7e112e1 PNG blobs define the presentation. Tests protect
@@ -49,7 +49,7 @@ test('supplied PNGs retain exact bytes and match their mapped dimensions', () =>
     if (source !== artSources['intro-reaction']) {
       assert.deepEqual(source.bounds.slice(2), [source.width, source.height], `${source.file} placement must be native size`);
     }
-    // Only the file list extends past the canvas and is clipped by a camera.
+    // Only the file list extends past the canvas and is clipped at render time.
     const scrollable = source.file === 'explorer_list.png';
     if (!scrollable) assert.ok(inside(source.bounds, canvas), `${source.file} extends beyond the canvas`);
     assert.equal('crop' in source, false);
@@ -125,6 +125,26 @@ test('painted explorer rows preserve filenames and scroll to the uniquely intend
   assert.ok(inside([x, y - scrollLimit, w, h], layout.explorerViewport), 'last painted row must be reachable by scrolling');
   const list = Object.values(artSources).find(source => source.file === 'explorer_list.png');
   assert.equal(list.bounds[0], 246, 'source list padding must align names and dates with painted headers');
+});
+
+
+test('the scrolling list stays inside the fixed cutout bands at either scroll limit', () => {
+  const { bounds: list } = artSources['explorer-list'];
+  const maxScroll = layout.fileContentHeight - layout.explorerViewport[3];
+  assert.deepEqual(explorerPaneBands, [[463, 435, 857, 34], [455, 469, 890, 275], [455, 744, 289, 7]]);
+  assert.equal(isInExplorerPane(700, 435), true);
+  assert.equal(isInExplorerPane(700, 434), false);
+  assert.equal(isInExplorerPane(700, 750), true);
+  assert.equal(isInExplorerPane(1200, 750), false, 'backing and ink must not spill outside the lower-right rim');
+  assert.equal(isInExplorerPane(700, 751), false);
+  for (const scroll of [0, maxScroll / 2, maxScroll]) {
+    for (const [x, y, w, h] of explorerPaneBands) {
+      const [sx, sy, sw, sh] = explorerListCrop([x, y, w, h], list, scroll);
+      assert.ok(inside([sx, sy, sw, sh], [0, 0, list[2], list[3]]));
+      assert.deepEqual([list[0] + sx, list[1] - scroll + sy, sw, sh],
+        [x, Math.max(y, list[1] - scroll), w, y + h - Math.max(y, list[1] - scroll)]);
+    }
+  }
 });
 
 

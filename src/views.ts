@@ -75,8 +75,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       return;
     }
     case 'downloads':
-      ui.image(artSlot('explorer-base'));
-      ui.hit(layout.explorerBack, () => game.go('assignment'));
+      // Laptop keeps the assignment view in place and opens the picker above it.
       return;
     case 'assignment': {
       const page = ui.image(artSlot(game.run.selectedFileId === target.file ? 'portal-assignment' : 'portal-assignment-blank'));

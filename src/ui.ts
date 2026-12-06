@@ -104,11 +104,21 @@ export class UI {
     paintedOn?: Phaser.GameObjects.Image;
     parent?: Phaser.GameObjects.Container;
     hover?: (over: boolean) => void;
+    clip?: (x: number, y: number) => boolean;
   } = {}): Control & { refresh: () => void } {
     const [x, y, w, h] = bounds;
     const interactive = () => this.alive && this.canInteract() && (options.enabled?.() ?? true);
     const activate = () => { if (interactive()) action(); };
-    const zone = this.scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
+    const zone = this.scene.add.zone(x, y, w, h).setOrigin(0);
+    const clip = options.clip;
+    if (clip) {
+      zone.setInteractive({
+        useHandCursor: true,
+        hitArea: new Phaser.Geom.Rectangle(0, 0, w, h),
+        hitAreaCallback: (area: Phaser.Geom.Rectangle, localX: number, localY: number) =>
+          Phaser.Geom.Rectangle.Contains(area, localX, localY) && clip(x + localX, y + localY),
+      });
+    } else zone.setInteractive({ useHandCursor: true });
     (options.parent ?? this.root).add(zone);
     let pressed: number | null = null;
     let wasEnabled = true;

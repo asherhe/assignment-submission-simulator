@@ -15,7 +15,7 @@ The PNGs are the complete visible specification. This pass is pinned to art comm
 | `assets/layout/assignment_page_blank.png`, `assets/layout/assignment_page.png` | 1199 × 670 | Blank and selected-file assignment pages at `(246,140)` |
 | `assets/layout/recaptcha_page.png` | 1199 × 670 | Whole verification frame and painted prompt at `(246,140)` |
 | `assets/layout/explorer_base.png` | 1199 × 670 | Whole explorer base at `(246,140)` |
-| `assets/layout/explorer_list.png` | 1199 × 670 | Native list at `(246,462)`, scrolled inside painted body `(441,462,900,270)` |
+| `assets/layout/explorer_list.png` | 1199 × 670 | Native list at `(246,462)`, clipped to the Explorer cutout |
 
 ## Verification photos
 
@@ -36,6 +36,6 @@ The native password input occupies the existing painted field. Upload/progress/f
 
 There are no separate receipt, leaderboard, chat, or custom modal-panel PNGs in this snapshot, so the code does not create substitutes. The supplied explorer art is used instead of a code-drawn file dialog. See [the installed asset guide](../src/art/README.md) and [validation log](IMPLEMENTATION_CHECKLIST.md).
 
-The explorer’s camera viewport clips the scrolling list to the existing painted body; it does not crop or resize the source PNG. Eight painted rows are accessible over 220 pixels of scroll travel. No Open/Cancel buttons are painted, so row click opens a file and the painted Back arrow cancels. No code-drawn selection highlight, arrows, or scrollbar is added.
+The Explorer opens over the existing browser view. The unmodified Explorer frame covers the edges of the scrolling list, which is clipped at render time to the painted cutout. A fixed white backing keeps the list readable without making the source PNG opaque. Eight painted rows are accessible over 220 pixels of scroll travel. No Open/Cancel buttons are painted, so row click opens a file and the painted Back arrow cancels. No code-drawn selection highlight, arrows, or scrollbar is added.
 
 Original PNG hashes and dimension contracts are recorded and tested in `tests/art.test.mjs`; all 19 match the pinned branch. Current production verification is recorded in [the evidence log](IMPLEMENTATION_CHECKLIST.md).
