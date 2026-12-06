@@ -3,11 +3,20 @@ import musicUrl from '../assets/music/if-i-had-a-chicken.mp3?url';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
 import { files, target } from './fixtures.ts';
-import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
+import {
+  explorerListCrop, explorerPaneBands, isInExplorerPane, layout,
+  noteLissajousOffset, noteOffscreenX, noteOffsetForPointer, size,
+} from './layout.ts';
 import { clock24, Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
 import { Focus, interfaceTextStyle, UI } from './ui.ts';
 import { drawView, type Beat } from './views.ts';
+
+type NotebookView = {
+  ui: UI;
+  dismiss: ReturnType<UI['hit']>;
+  motion: 'entering' | 'tracking' | 'closing';
+};
 
 export class Laptop extends Phaser.Scene {
   run = new Run();
@@ -25,15 +34,14 @@ export class Laptop extends Phaser.Scene {
   private verificationView?: UI;
   private celebratingVerification = false;
   private listView?: UI;
-  private noteView?: UI;
+  private noteView?: NotebookView;
   private submissionView?: UI;
-  private noteMotion: 'entering' | 'tracking' | 'closing' = 'tracking';
   private pointerX?: number;
   private tick?: (now: number) => void;
   private listScroll = 0;
   private screenShake?: Animation;
 
-  get noteOpen() { return !!this.noteView; }
+  get noteOpen() { return !!this.noteView && this.noteView.motion !== 'closing'; }
   now() { return Math.floor(performance.now()); }
   preload() { loadArt(this); loadEffects(this); }
 
@@ -46,7 +54,7 @@ export class Laptop extends Phaser.Scene {
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note or CAPTCHA. Arrow keys scroll the file list.');
     this.focus = new Focus(canvas, () => this.submissionView?.controls ?? this.verificationView?.controls ?? this.listView?.controls ?? [
-      ...(this.view?.controls ?? []), ...(this.noteView?.controls ?? []),
+      ...(this.view?.controls ?? []), ...(this.noteView?.ui.controls ?? []),
     ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
@@ -82,7 +90,7 @@ export class Laptop extends Phaser.Scene {
         return;
       }
       if (this.focus.key(event)) return;
-      if (event.key === 'Escape' && this.noteOpen && !event.repeat) {
+      if (event.key === 'Escape' && this.beat === 'login' && this.noteOpen && !event.repeat) {
         event.preventDefault(); this.closeNote(); return;
       }
       if (event.target !== canvas || event.repeat) return;
@@ -146,7 +154,7 @@ export class Laptop extends Phaser.Scene {
     this.focus.clear();
     this.tick = undefined;
     this.screenShake?.cancel(); this.screenShake = undefined;
-    this.noteView?.destroy(); this.noteView = undefined;
+    this.noteView?.ui.destroy(); this.noteView = undefined;
     this.submissionView?.destroy(); this.submissionView = undefined;
     this.verificationView?.destroy(); this.verificationView = undefined;
     this.celebratingVerification = false;
@@ -161,7 +169,7 @@ export class Laptop extends Phaser.Scene {
       // Preserve the native input and its painted text beneath the challenge.
       this.focus.clear();
       this.beat = beat;
-      this.noteView?.destroy(); this.noteView = undefined;
+      this.slideNoteAway();
       const field = this.view.fields[0];
       if (field) field.hidden = true; // The hidden DOM input must not intercept overlay clicks.
       const root = this.add.container(); this.pageRoot.add(root);
@@ -177,7 +185,7 @@ export class Laptop extends Phaser.Scene {
       this.beat = beat;
       const field = this.view?.fields[0];
       if (field) field.hidden = false;
-      this.focusPassword();
+      this.openNote();
       return;
     }
     if (beat === 'downloads' && this.beat === 'assignment') {
@@ -254,16 +262,32 @@ export class Laptop extends Phaser.Scene {
   openNote() {
     if (this.beat !== 'login' || this.noteOpen) return;
     this.focusPassword();
-    const root = this.add.container(noteOffscreenX, 0); this.overlayRoot.add(root);
-    const ui = new UI(this, root, () => this.noteOpen && this.noteMotion !== 'closing', () => this.focus.pointer());
-    this.noteView = ui;
-    this.noteMotion = 'entering';
-    ui.image(artSlot('password-note'));
-    ui.hit(layout.noteDismiss, () => this.closeNote());
-    ui.tween({ targets: root, x: 0, duration: 450, ease: 'Cubic.Out', onComplete: () => {
-      this.noteMotion = 'tracking';
-      this.moveNote();
+    const note = this.noteView ?? this.createNote();
+    this.noteView = note;
+    const { ui } = note;
+    this.tweens.killTweensOf(ui.root);
+    note.motion = 'entering';
+    note.dismiss.refresh();
+    ui.tween({ targets: ui.root, x: 0, duration: 450, ease: 'Cubic.Out', onComplete: () => {
+      // Leave the fully revealed note in place until the pointer next moves.
+      note.motion = 'tracking';
     } });
+  }
+
+  private createNote(): NotebookView {
+    const root = this.add.container(noteOffscreenX, 0); this.overlayRoot.add(root);
+    const ui = new UI(this, root, () => this.beat === 'login' && this.noteOpen, () => this.focus.pointer());
+    // Drift the art and its hit area together without changing the slide position.
+    const floating = this.add.container(); root.add(floating);
+    const image = ui.image(artSlot('password-note'));
+    if (image) floating.add(image);
+    const dismiss = ui.hit(layout.noteDismiss, () => this.closeNote(), { parent: floating });
+    const motion = { phase: 0 };
+    ui.tween({ targets: motion, phase: 2 * Math.PI, duration: 3000, repeat: -1, ease: 'Linear', onUpdate: () => {
+      const { x, y } = noteLissajousOffset(motion.phase, root.x);
+      floating.setPosition(x, y);
+    } });
+    return { ui, dismiss, motion: 'entering' };
   }
 
   private trackPointer = (event: PointerEvent) => {
@@ -277,20 +301,26 @@ export class Laptop extends Phaser.Scene {
 
   private moveNote() {
     const note = this.noteView;
-    if (!note || this.noteMotion !== 'tracking' || this.pointerX === undefined) return;
-    note.root.x = noteOffsetForPointer(this.pointerX);
+    if (note?.motion !== 'tracking' || this.pointerX === undefined) return;
+    note.ui.root.x = noteOffsetForPointer(this.pointerX);
   }
 
   private closeNote() {
-    const note = this.noteView;
-    if (!note || this.noteMotion === 'closing') return;
-    this.noteMotion = 'closing';
+    if (!this.noteOpen) return;
     this.focusPassword();
-    this.tweens.killTweensOf(note.root);
-    note.tween({ targets: note.root, x: noteOffscreenX, duration: 350, ease: 'Quad.In', onComplete: () => {
+    this.slideNoteAway();
+  }
+
+  private slideNoteAway() {
+    const note = this.noteView;
+    if (!note || note.motion === 'closing') return;
+    note.motion = 'closing';
+    note.dismiss.refresh(); // The moving note must not intercept CAPTCHA clicks.
+    const { ui } = note;
+    this.tweens.killTweensOf(ui.root);
+    ui.tween({ targets: ui.root, x: noteOffscreenX, duration: 350, ease: 'Quad.In', onComplete: () => {
       if (this.noteView !== note) return;
-      this.focus.clear();
-      note.destroy(); this.noteView = undefined;
+      ui.destroy(); this.noteView = undefined;
     } });
   }
 

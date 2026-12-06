@@ -71,6 +71,16 @@ export function noteOffsetForPointer(pointerX: number) {
   return Math.max(0, Math.min(noteOffscreenX, 2 * (pointerX - noteHideStartX)));
 }
 
+export function noteLissajousOffset(phase: number, slideX: number) {
+  const amplitude = 5;
+  // Taper the drift at the right edge so the note can still slide fully offscreen.
+  const strength = Math.max(0, Math.min(1, (noteOffscreenX - slideX) / amplitude));
+  return {
+    x: strength * amplitude * Math.sin(2 * phase),
+    y: strength * amplitude * Math.sin(phase),
+  };
+}
+
 const submissionWaves = {
   title: { period: 2350, wavelength: 420, amplitude: 9 },
   time: { period: 1850, wavelength: 300, amplitude: 4 },
