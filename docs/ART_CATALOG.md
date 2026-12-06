@@ -30,7 +30,7 @@ Use the original `recaptcha_page.png` with its painted “Touch all images of gr
 
 The native canvas is **1728 × 1080**. Phaser FIT may scale the complete canvas uniformly for the viewport. Do not crop, slice, stretch, edit, or re-export the source PNGs. Verification photos are scaled at render time. Native image placement and invisible hit bounds belong in `src/layout.ts`; source-file mapping belongs in `src/art-map.ts`.
 
-Only controls already painted in the images receive hit areas. Do not add custom text, shapes, headers, clock/tray, masks, panels, close/back buttons, or placeholders. Keep the supplied username and password clue visible as drawn. The code fixture agrees with them: username `steve098`, password `dQw4w9WgXcQ`, intended file `the FINAL Assignment v3.pdf`.
+Only controls already painted in the images receive hit areas. Do not add custom text, shapes, headers, tray, masks, panels, close/back buttons, or placeholders beyond the requested bottom-right countdown clock. Keep the supplied username and password clue visible as drawn. The code fixture agrees with them: username `steve098`, password `dQw4w9WgXcQ`, intended file `the FINAL Assignment v3.pdf`.
 
 The native password input occupies the existing painted field. Upload/progress/final-result content stays inside the existing painted assignment bar. The note opens as its full original overlay, hides blocked native input, and dismisses via its paper or Escape without an added Close button. Painted browser tabs, back, and reload provide navigation/replay.
 

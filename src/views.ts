@@ -80,7 +80,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       const tick = (now: number) => {
         const value = game.run.progress(now);
         const result = game.run.result;
-        const status = result ? `Submitted · ${result.late ? 'LATE' : 'ON TIME'} · ${duration(result.elapsedMs)}` : game.assignmentStatus || (value > 0 ? `${Math.floor(value * 100)}%` : '');
+        const status = result ? `Submitted · ${result.late ? 'LATE' : 'ON TIME'} · ${duration(result.elapsedMs)}` : (value > 0 ? `${Math.floor(value * 100)}%` : '');
         progress.set(value, status);
       };
       tick(game.now());

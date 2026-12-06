@@ -3,7 +3,7 @@ import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
 import { account, files, target } from './fixtures.ts';
 import { layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
-import { Run } from './run.ts';
+import { clock24, Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
 import { Focus, UI } from './ui.ts';
 import { drawView, type Beat } from './views.ts';
@@ -13,11 +13,11 @@ export class Laptop extends Phaser.Scene {
   readonly effects = new Effects(this);
   beat: Beat = 'title';
   authenticated = false;
-  assignmentStatus = '';
   private noteSeen = false;
   private pageRoot!: Phaser.GameObjects.Container;
   private listRoot!: Phaser.GameObjects.Container;
   private overlayRoot!: Phaser.GameObjects.Container;
+  private clockText!: Phaser.GameObjects.Text;
   private listCamera!: Phaser.Cameras.Scene2D.Camera;
   private focus!: Focus;
   private frame!: UI;
@@ -28,6 +28,7 @@ export class Laptop extends Phaser.Scene {
   private pointerX?: number;
   private tick?: (now: number) => void;
   private listScroll = 0;
+  private fileShake?: Animation;
 
   get noteOpen() { return !!this.noteView; }
   now() { return Math.floor(performance.now()); }
@@ -50,6 +51,13 @@ export class Laptop extends Phaser.Scene {
     ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
+    this.clockText = this.add.text(size.width - 24, size.height - 18, '', {
+      fontFamily: 'Consolas, ui-monospace, monospace',
+      fontSize: '34px',
+      color: '#000000',
+      align: 'right',
+    }).setOrigin(1, 1).setVisible(false);
+    this.listCamera.ignore(this.clockText);
 
     const isGameInput = (target: EventTarget | null) =>
       target === canvas || (target instanceof HTMLInputElement && target.classList.contains('game-input'));
@@ -105,11 +113,18 @@ export class Laptop extends Phaser.Scene {
     this.go('title');
   }
 
-  update() { this.tick?.(this.now()); }
+  update() {
+    const now = this.now();
+    this.tick?.(now);
+    const active = this.run.startedAt !== null;
+    this.clockText.setVisible(active);
+    if (active) this.clockText.setText(clock24(this.run.elapsed(now)));
+  }
 
   private clearView() {
     this.focus.clear();
     this.tick = undefined;
+    this.fileShake?.cancel(); this.fileShake = undefined;
     this.noteView?.destroy(); this.noteView = undefined;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
@@ -231,14 +246,21 @@ export class Laptop extends Phaser.Scene {
 
   private chooseFile(index: number) {
     if (this.beat !== 'downloads') return;
-    const correct = this.run.selectFile(files[index].id, this.now());
-    this.assignmentStatus = correct ? '' : 'Wrong file';
+    if (!this.run.selectFile(files[index].id, this.now())) {
+      // Shake the composed canvas so the clipped file list moves with the explorer frame.
+      this.fileShake?.cancel();
+      this.fileShake = this.game.canvas.animate(
+        [0, -7, 7, -5, 5, -2, 0].map(x => ({ transform: `translateX(${x}px)` })),
+        { duration: 250 },
+      );
+      return;
+    }
     this.go('assignment');
   }
 
   replay() {
     this.run = new Run(); this.authenticated = false;
-    this.assignmentStatus = ''; this.noteSeen = false;
+    this.noteSeen = false;
     this.go('title', true);
   }
 }

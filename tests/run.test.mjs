@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { files, rules, target, verificationPhotos } from '../src/fixtures.ts';
-import { clock, duration, Run, TeacherRegister } from '../src/run.ts';
+import { clock, clock24, duration, Run, TeacherRegister } from '../src/run.ts';
 
 function onAssignment(start = 100) {
   const run = new Run();
@@ -12,7 +12,8 @@ function onAssignment(start = 100) {
 
 test('the shared clock starts once, crosses midnight and freezes on final submit', () => {
   const run = new Run();
-  assert.equal(clock(run.elapsed(75)), '11:58:00 PM');
+  assert.equal(clock(run.elapsed(75)), '11:59:30 PM');
+  assert.equal(clock24(run.elapsed(75)), '23:59:30');
   run.start(100);
   run.start(500);
   run.assignmentId = target.assignment;
@@ -21,7 +22,9 @@ test('the shared clock starts once, crosses midnight and freezes on final submit
   assert.equal(run.submit(100 + rules.uploadMs - 1), null);
   assert.equal(run.progress(100 + rules.uploadMs), 1);
   assert.equal(clock(run.elapsed(100 + rules.deadlineMs - 1)), '11:59:59 PM');
+  assert.equal(clock24(run.elapsed(100 + rules.deadlineMs - 1)), '23:59:59');
   assert.equal(clock(run.elapsed(100 + rules.deadlineMs)), '12:00:00 AM');
+  assert.equal(clock24(run.elapsed(100 + rules.deadlineMs)), '00:00:00');
   assert.equal(run.isLate(100 + rules.deadlineMs - 1), false);
   assert.deepEqual(run.submit(100 + rules.deadlineMs), { elapsedMs: rules.deadlineMs, late: true });
   assert.equal(run.elapsed(999_999), rules.deadlineMs);
@@ -32,10 +35,14 @@ test('the shared clock starts once, crosses midnight and freezes on final submit
 test('wrong files and canceled uploads cannot be submitted, and boosts clamp at completion', () => {
   const run = onAssignment();
   assert.equal(run.selectFile('old', 100), false);
+  assert.equal(run.selectedFileId, null);
   assert.equal(run.progress(20_000), 0);
   assert.equal(run.submit(20_000), null);
   assert.equal(run.selectFile(target.file, 20_000), true);
   assert.equal(run.boost(20_000), true);
+  assert.equal(run.progress(20_000), rules.boostMs / rules.uploadMs);
+  assert.equal(run.selectFile('old', 20_000), false);
+  assert.equal(run.selectedFileId, target.file);
   assert.equal(run.progress(20_000), rules.boostMs / rules.uploadMs);
   run.cancelUpload();
   assert.equal(run.selectedFileId, null);

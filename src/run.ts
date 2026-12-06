@@ -28,11 +28,11 @@ export class Run {
   }
 
   selectFile(file: string, now: number): boolean {
-    if (this.result) return false;
+    if (this.result || file !== target.file) return false;
     this.selectedFileId = file;
     this.uploadedFileId = null;
-    this.upload = file === target.file ? { startedAt: now, boostMs: 0 } : null;
-    return this.upload !== null;
+    this.upload = { startedAt: now, boostMs: 0 };
+    return true;
   }
 
   cancelUpload(): void {
@@ -71,6 +71,12 @@ export function clock(elapsedMs: number): string {
   const hours = Math.floor(seconds / 3600);
   const pad = (value: number) => String(value).padStart(2, '0');
   return `${hours % 12 || 12}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)} ${hours >= 12 ? 'PM' : 'AM'}`;
+}
+
+export function clock24(elapsedMs: number): string {
+  const seconds = (rules.startSeconds + Math.floor(elapsedMs / 1000)) % 86_400;
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
 }
 
 export function duration(elapsedMs: number): string {
