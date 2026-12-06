@@ -11,8 +11,8 @@ import heartbeatUrl from '../assets/sfx/heartbeat.mp3?url';
 const effects = {
   notification: { url: notificationUrl, volume: 0.45, start: 0.12, duration: 0.30 },
   reaction: { url: reactionUrl, volume: 0.55, start: 0.075, duration: 1.1 },
-  key: { url: keyUrl, volume: 0.35, start: 0.12, duration: 0.13 },
-  click: { url: clickUrl, volume: 0.4, start: 0.18, duration: 0.34 },
+  key: { url: keyUrl, volume: 0.35, start: 0, duration: null },
+  click: { url: clickUrl, volume: 0.4, start: 0, duration: null },
   'upload-complete': { url: uploadCompleteUrl, volume: 0.55, start: 0, duration: null },
   yippee: { url: yippeeUrl, volume: 0.55, start: 0, duration: null },
   aaauuuughh: { url: groanUrl, volume: 0.55, start: 0, duration: null },

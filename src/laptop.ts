@@ -105,11 +105,18 @@ export class Laptop extends Phaser.Scene {
         this.scrollFiles((event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : -1) * (event.key.startsWith('Page') ? 220 : 60));
       }
     };
+    const startsIntroFrom = (target: EventTarget | null) => this.beat === 'title' && (target === canvas || target === gameRoot);
+    const press = (event: PointerEvent) => {
+      // Play the mouse sound on press; the controls still activate on release.
+      if (event.pointerType === 'mouse' && event.button === 0 &&
+          (startsIntroFrom(event.target) || isGameInput(event.target))) this.effects.play('click');
+    };
     const click = (event: MouseEvent) => {
-      const startsIntro = this.beat === 'title' && (event.target === canvas || event.target === canvas.parentElement);
+      const startsIntro = startsIntroFrom(event.target);
       if (startsIntro || isGameInput(event.target)) {
         startMusic();
-        this.effects.play('click');
+        // Touch and keyboard-generated clicks do not play the press sound above.
+        if (event.detail === 0 || ('pointerType' in event && event.pointerType !== 'mouse')) this.effects.play('click');
       }
       if (startsIntro) this.go('intro');
     };
@@ -126,12 +133,14 @@ export class Laptop extends Phaser.Scene {
     gameRoot?.addEventListener('animationstart', heartbeat);
     gameRoot?.addEventListener('animationiteration', heartbeat);
     window.addEventListener('keydown', key);
+    window.addEventListener('pointerdown', press, true);
     window.addEventListener('click', click, true);
     window.addEventListener('focusin', outside);
     this.input.on('wheel', wheel);
     window.addEventListener('pointermove', this.trackPointer);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', key);
+      window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('click', click, true);
       music.pause();
       gameRoot?.removeEventListener('animationstart', heartbeat);
