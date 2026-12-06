@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { captcha, files, rules, target } from '../src/fixtures.ts';
+import { files, rules, target, verificationRounds } from '../src/fixtures.ts';
 import { clock, duration, Run, TeacherRegister } from '../src/run.ts';
 
 function onAssignment(start = 100) {
@@ -48,12 +48,19 @@ test('wrong files and canceled uploads cannot be submitted, and boosts clamp at 
   assert.equal(run.submit(50_000)?.late, false);
 });
 
-test('CAPTCHA queues end in clear tiles and files begin in name order', () => {
-  assert.equal(captcha.length, 9);
-  assert.ok(captcha.some((queue) => queue.length > 2));
-  for (const queue of captcha) assert.deepEqual(queue.map((tile) => tile.grass), [...Array(queue.length - 1).fill(true), false]);
-  const names = files.map((file) => file.name);
-  assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b, 'en')));
+test('photo verification uses every supplied photo and the painted intended file is unique', () => {
+  const assets = new Set();
+  assert.equal(verificationRounds.length, 5);
+  for (const pair of verificationRounds) {
+    assert.equal(pair.length, 2);
+    assert.equal(pair.filter(photo => photo.grass).length, 1);
+    pair.forEach(photo => assets.add(photo.asset));
+  }
+  assert.deepEqual([...assets].sort(), ['clear-1', 'clear-2', 'clear-3', 'clear-4', 'grass-1', 'grass-2', 'grass-3', 'grass-4', 'grass-5']);
+  assert.equal(files.filter(file => file.id === target.file).length, 1);
+  assert.equal(files.find(file => file.id === target.file).name, target.filename);
+  const latest = [...files].sort((a, b) => b.modified.localeCompare(a.modified))[0];
+  assert.equal(latest.id, target.file);
 });
 
 test('the register handles corrupt storage, ranks scores, caps the list, and prevents duplicates', () => {

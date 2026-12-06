@@ -1,200 +1,185 @@
 import Phaser from 'phaser';
 import { loadArt } from './art.ts';
-import { account, chat } from './fixtures.ts';
-import { chatSlot, layout, plates, screen, size, type Rect } from './layout.ts';
-import { clock, Run, TeacherRegister } from './run.ts';
-import { colors, Focus, UI } from './ui.ts';
-import { beats, type Beat } from './views.ts';
+import { artSlot } from './art-map.ts';
+import { account, files, target } from './fixtures.ts';
+import { layout, size } from './layout.ts';
+import { Run } from './run.ts';
+import { Focus, UI } from './ui.ts';
+import { drawView, type Beat } from './views.ts';
 
 export class Laptop extends Phaser.Scene {
   run = new Run();
-  register!: TeacherRegister;
   beat: Beat = 'intro';
-  deadEnd = { title: '', back: 'bookmarks' as Beat };
+  authenticated = false;
+  verificationRound = 0;
   assignmentStatus = '';
-  scoreStatus = '';
-  private screenRoot!: Phaser.GameObjects.Container;
+  private noteSeen = false;
+  private pageRoot!: Phaser.GameObjects.Container;
+  private listRoot!: Phaser.GameObjects.Container;
   private overlayRoot!: Phaser.GameObjects.Container;
-  private bezelRoot!: Phaser.GameObjects.Container;
+  private listCamera!: Phaser.Cameras.Scene2D.Camera;
   private focus!: Focus;
-  private backdrop!: UI;
-  private bezel!: UI;
+  private frame!: UI;
   private view?: UI;
-  private shell?: UI;
-  private hud?: UI;
-  private noteModal?: UI;
-  private conversation?: UI;
+  private listView?: UI;
+  private noteView?: UI;
   private tick?: (now: number) => void;
-  private clockLabel?: Phaser.GameObjects.Text;
-  private introSkip?: () => void;
-  private allowChrome = true;
+  private listScroll = 0;
 
-  get chatOpen() { return !!this.conversation; }
-  get noteOpen() { return !!this.noteModal; }
-  get modalOpen() { return this.chatOpen || this.noteOpen; }
+  get noteOpen() { return !!this.noteView; }
   now() { return Math.floor(performance.now()); }
-
   preload() { loadArt(this); }
 
   create() {
-    let storage: Storage | undefined;
-    try { storage = window.localStorage; } catch { /* ephemeral scores */ }
-    this.register = new TeacherRegister(storage);
-    const [x, y, w, h] = screen;
-    const bg = this.add.container();
-    this.screenRoot = this.add.container();
-    this.bezelRoot = this.add.container();
+    this.pageRoot = this.add.container();
+    this.listRoot = this.add.container();
+    const bezelRoot = this.add.container();
     this.overlayRoot = this.add.container();
-    this.cameras.main.ignore([this.screenRoot, this.bezelRoot, this.overlayRoot]).inputEnabled = false;
-    this.cameras.add(x, y, w, h).setScroll(x, y).ignore([bg, this.bezelRoot, this.overlayRoot]);
-    this.cameras.add(0, 0, size.width, size.height).ignore([bg, this.screenRoot, this.overlayRoot]).inputEnabled = false;
-    this.cameras.add(0, 0, size.width, size.height).ignore([bg, this.screenRoot, this.bezelRoot]);
+    this.cameras.main.ignore(this.listRoot);
+    const [x, y, w, h] = layout.explorerViewport;
+    this.listCamera = this.cameras.add(x, y, w, h).setScroll(x, y).ignore([this.pageRoot, bezelRoot, this.overlayRoot]);
+    this.listCamera.visible = this.listCamera.inputEnabled = false;
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Use Tab to move between controls and Enter to activate.');
-    this.focus = new Focus(canvas, () => this.noteModal?.controls ?? this.conversation?.controls ?? [...(this.view?.controls ?? []), ...(this.shell?.controls ?? []), ...(this.hud?.controls ?? [])]);
-    this.backdrop = new UI(this, bg, () => false, () => {});
-    this.backdrop.slot(plates.backdrop, { color: 0x202f47 });
-    this.bezel = new UI(this, this.bezelRoot, () => false, () => {});
-    this.bezel.slot(plates.bezel);
+    canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note. Arrow keys scroll the file list.');
+    this.focus = new Focus(canvas, () => this.noteView?.controls ?? [...(this.view?.controls ?? []), ...(this.listView?.controls ?? [])]);
+    this.frame = new UI(this, bezelRoot, () => false, () => {});
+    this.frame.image(artSlot('laptop-bezel'));
+
     const key = (event: KeyboardEvent) => {
       if (event.target !== canvas && !(event.target instanceof HTMLInputElement && event.target.classList.contains('game-input'))) return;
       if (this.focus.key(event)) return;
       if (event.target !== canvas || event.repeat) return;
-      if (event.key === 'Escape' && this.noteOpen) { event.preventDefault(); this.closeNote(); }
-      else if (event.key === 'Escape' && this.chatOpen) { event.preventDefault(); this.closeChat(); }
-      else if (event.key === ' ' && this.beat === 'intro' && !this.modalOpen) { event.preventDefault(); this.introSkip?.(); }
+      if (event.key === 'Escape') {
+        if (this.noteOpen) this.closeNote();
+        else if (this.beat === 'downloads') this.go('assignment');
+        else if (this.beat === 'verification') this.go('login');
+        else return;
+        event.preventDefault();
+      } else if (this.beat === 'downloads' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) {
+        event.preventDefault();
+        this.scrollFiles((event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : -1) * (event.key.startsWith('Page') ? 220 : 60));
+      } else if (this.beat === 'intro' && event.key === ' ') {
+        event.preventDefault(); this.go('default');
+      }
     };
-    const outside = (event: FocusEvent) => {
-      if (event.target !== canvas) this.focus.clear();
+    const outside = (event: FocusEvent) => { if (event.target !== canvas) this.focus.clear(); };
+    const wheel = (_pointer: Phaser.Input.Pointer, _objects: unknown[], _dx: number, dy: number) => {
+      if (this.beat === 'downloads' && !this.noteOpen) this.scrollFiles(dy);
     };
     window.addEventListener('keydown', key);
     window.addEventListener('focusin', outside);
+    this.input.on('wheel', wheel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', key);
       window.removeEventListener('focusin', outside);
+      this.input.off('wheel', wheel);
       this.clearView();
-      this.backdrop.destroy();
-      this.bezel.destroy();
+      this.frame.destroy();
     });
-    this.go('intro', true);
+    this.go('intro');
   }
 
-  update() {
-    const now = this.now();
-    this.tick?.(now);
-    if (this.clockLabel) this.clockLabel.setText(clock(this.run.elapsed(now))).setColor(this.run.isLate(now) ? colors.warning : colors.text);
-  }
-
-  private layer(root: Phaser.GameObjects.Container, active: () => boolean) {
-    const group = this.add.container();
-    root.add(group);
-    return new UI(this, group, active, () => this.focus.pointer());
-  }
+  update() { this.tick?.(this.now()); }
 
   private clearView() {
     this.focus.clear();
     this.tick = undefined;
-    this.introSkip = undefined;
-    this.clockLabel = undefined;
-    this.conversation?.destroy();
-    this.conversation = undefined;
-    this.view?.destroy();
-    this.shell?.destroy();
-    this.hud?.destroy();
-    this.noteModal?.destroy();
-    this.noteModal = undefined;
-    this.view = this.shell = this.hud = undefined;
+    this.noteView?.destroy(); this.noteView = undefined;
+    this.view?.destroy(); this.view = undefined;
+    this.listView?.destroy(); this.listView = undefined;
+    this.listCamera.visible = this.listCamera.inputEnabled = false;
   }
 
   go(beat: Beat, redraw = false) {
     if (this.view && this.beat === beat && !redraw) return;
     this.clearView();
     this.beat = beat;
-    const info = beats[beat];
-    this.allowChrome = !info.modal || beat === 'upload';
-    this.shell = this.layer(this.screenRoot, () => this.allowChrome && !this.modalOpen);
-    const shell = this.shell;
-    shell.box(screen, 0xffffff);
-    const art = beat === 'intro' ? false : shell.slot(plates.chrome, { color: 0x21304c });
-    const back = info.back?.(this);
-    if (art) shell.box(layout.chromeLabelMask, 0xffffff);
-    if (back && this.allowChrome) shell.button(layout.chromeBack, '‹ Back', back, { size: 12 });
-    if (beat !== 'intro') shell.text(...layout.chromeLabel, info.label, { size: 14, bold: true, color: art ? '#172033' : colors.muted });
-    this.view = this.layer(this.screenRoot, () => !this.modalOpen);
-    this.tick = info.draw(this, this.view) ?? undefined;
-    // Keep the live tray above transparent page artwork without changing art.
-    const hud = this.layer(this.screenRoot, () => this.allowChrome && !this.modalOpen);
-    this.hud = hud;
-    hud.box(layout.tray, 0x21304c);
-    hud.button(layout.chatButton, 'Chat · Riley', () => this.openChat(), { size: 11, enabled: () => this.allowChrome });
-    if (beat === 'login') hud.button(layout.noteButton, 'Password note', () => this.openNote(), { size: 11 });
-    this.clockLabel = hud.text(...layout.clock, clock(this.run.elapsed(this.now())), { mono: true, size: 11, bold: true, align: 'right' });
-    // Start the shared stopwatch only once the bookmark controls have been created.
-    if (beat === 'bookmarks') this.run.start(this.now());
+    const root = this.add.container(); this.pageRoot.add(root);
+    this.view = new UI(this, root, () => !this.noteOpen, () => this.focus.pointer());
+    this.tick = drawView(this, this.view) ?? undefined;
+    if (beat === 'default') this.run.start(this.now());
+    if (beat === 'downloads') this.drawFiles();
     this.game.canvas.focus({ preventScroll: true });
+    if (beat === 'login' && !this.noteSeen) { this.noteSeen = true; this.openNote(); }
   }
 
-  skipWith(action: () => void) { this.introSkip = action; }
-
-  dead(title: string, back: Beat) {
-    this.deadEnd = { title, back };
-    this.go('dead');
+  browserBack() {
+    if (this.beat === 'assignment') {
+      if (!this.run.uploadedFileId && this.run.selectedFileId === target.file) this.run.cancelUpload();
+      this.go('login');
+    } else this.go('default');
   }
 
-  replay() {
-    this.run = new Run();
-    this.assignmentStatus = '';
-    this.scoreStatus = '';
-    this.go('intro', true);
+  openAssignment() { this.go(this.authenticated ? 'assignment' : 'login'); }
+
+  confirmPassword(value: string, field: HTMLInputElement) {
+    if (value !== account.password) {
+      field.setAttribute('aria-invalid', 'true'); field.focus(); field.select(); return;
+    }
+    this.verificationRound = 0;
+    this.go('verification');
   }
 
-  private openNote() {
-    if (this.beat !== 'login' || this.modalOpen) return;
+  finishVerification() {
+    this.authenticated = true;
+    this.run.courseId = target.course;
+    this.run.assignmentId = target.assignment;
+    this.go('assignment');
+  }
+
+  openNote() {
+    if (this.beat !== 'login' || this.noteOpen) return;
     this.focus.pointer();
-    for (const node of this.view?.fields ?? []) node.hidden = true;
-    const ui = this.layer(this.overlayRoot, () => this.noteOpen);
-    this.noteModal = ui;
-    ui.box(layout.backdrop, 0x050a15, 0.55);
-    ui.slot(plates.note, { color: 0xf4d98d, label: false });
-    // Dynamic clue stays tied to validation; original PNG is not edited.
-    ui.box(layout.notePasswordMask, 0xffffff).setRotation(0.18);
-    ui.text(...layout.notePassword, account.password, { color: '#172033', size: 20, bold: true, mono: true }).setRotation(0.18);
-    ui.button(layout.noteClose, 'Close note', () => this.closeNote(), { primary: true, size: 18 });
+    for (const input of this.view?.fields ?? []) input.hidden = true;
+    const root = this.add.container(); this.overlayRoot.add(root);
+    const ui = new UI(this, root, () => this.noteOpen, () => this.focus.pointer());
+    this.noteView = ui;
+    ui.image(artSlot('password-note'));
+    ui.hit(layout.noteDismiss, () => this.closeNote());
   }
 
   private closeNote() {
     this.focus.pointer();
-    this.noteModal?.destroy();
-    this.noteModal = undefined;
-    for (const node of this.view?.fields ?? []) node.hidden = false;
+    this.noteView?.destroy(); this.noteView = undefined;
+    for (const input of this.view?.fields ?? []) input.hidden = false;
   }
 
-  bubble(ui: UI, bounds: Rect, index: number, animate = false) {
-    const group = ui.group(animate ? 22 : 0, 0);
-    if (animate) group.setAlpha(0);
-    ui.slot(chatSlot(bounds), { color: index === 0 ? 0x37476c : 0x2b5361, group, label: false, debugAt: [bounds[0] + bounds[2] - 12, bounds[1] + 5] });
-    ui.text(bounds[0] + 20, bounds[1] + 16, chat[index], { size: 14, wrap: bounds[2] - 40 }, group);
-    if (animate) ui.tween({ targets: group, x: 0, alpha: 1, duration: 380, ease: 'Sine.Out' });
+  private drawFiles() {
+    const root = this.add.container(); this.listRoot.add(root);
+    const ui = new UI(this, root, () => this.beat === 'downloads' && !this.noteOpen, () => this.focus.pointer());
+    this.listView = ui;
+    ui.image(artSlot('explorer-list'));
+    layout.fileRows.forEach((bounds, index) => {
+      const control = ui.hit(bounds, () => this.chooseFile(index));
+      control.focus = focused => {
+        if (!focused) return;
+        const [, vy, , vh] = layout.explorerViewport;
+        if (bounds[1] - this.listScroll < vy) this.scrollFiles(bounds[1] - this.listScroll - vy);
+        else if (bounds[1] + bounds[3] - this.listScroll > vy + vh) this.scrollFiles(bounds[1] + bounds[3] - this.listScroll - vy - vh);
+      };
+    });
+    this.listScroll = 0;
+    const [x, y] = layout.explorerViewport;
+    this.listCamera.setScroll(x, y);
+    this.listCamera.visible = this.listCamera.inputEnabled = true;
   }
 
-  private openChat() {
-    if (!this.allowChrome || this.modalOpen) return;
-    this.focus.pointer();
-    for (const node of this.view?.fields ?? []) node.hidden = true;
-    const ui = this.layer(this.screenRoot, () => this.chatOpen);
-    this.conversation = ui;
-    ui.box(screen, 0x050a15, 0.81);
-    ui.box(layout.chatPanel, colors.panel).setStrokeStyle(1, colors.edge);
-    ui.text(310, 344, 'Messages with Riley', { size: 23, bold: true });
-    layout.reopenChat.forEach((bounds, index) => this.bubble(ui, bounds, index));
-    ui.button(layout.closeChat, 'Close chat', () => this.closeChat(), { primary: true });
+  scrollFiles(delta: number) {
+    this.listScroll = Math.max(0, Math.min(layout.fileContentHeight - layout.explorerViewport[3], this.listScroll + delta));
+    this.listCamera.setScroll(layout.explorerViewport[0], layout.explorerViewport[1] + this.listScroll);
   }
 
-  private closeChat() {
-    this.focus.pointer();
-    this.conversation?.destroy();
-    this.conversation = undefined;
-    for (const node of this.view?.fields ?? []) node.hidden = false;
+  private chooseFile(index: number) {
+    if (this.beat !== 'downloads') return;
+    const correct = this.run.selectFile(files[index].id, this.now());
+    this.assignmentStatus = correct ? '' : 'Wrong file';
+    this.go('assignment');
+  }
+
+  replay() {
+    this.run = new Run(); this.authenticated = false; this.verificationRound = 0;
+    this.assignmentStatus = ''; this.noteSeen = false;
+    this.go('intro', true);
   }
 }

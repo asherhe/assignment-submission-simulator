@@ -17,7 +17,7 @@ export const layout = {
   tabs: [[256, 145, 300, 63], [586, 145, 304, 63], [918, 145, 230, 63]] as Rect[],
   photoTiles: [[300, 245, 500, 500], [825, 245, 500, 500]] as Rect[],
   explorerBack: [441, 348, 55, 50] as Rect,
-  explorerViewport: [441, 462, 875, 270] as Rect,
+  explorerViewport: [441, 462, 900, 270] as Rect,
   fileContentHeight: 490,
-  fileRows: [12, 73, 129, 190, 253, 311, 371, 431].map(y => [441, 462 + y, 875, 50] as Rect),
+  fileRows: [12, 73, 129, 190, 253, 311, 371, 431].map(y => [441, 462 + y, 900, 50] as Rect),
 };

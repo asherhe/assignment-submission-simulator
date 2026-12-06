@@ -37,7 +37,7 @@ All nine source photos appear. The fifth grass choice completes verification wit
 
 ## Painted explorer geometry
 
-The complete `explorer_base.png` (1199 × 670) is placed at `(246,140)`. The complete `explorer_list.png` (1199 × 670) starts at `(441,462)` and scrolls through the painted window body `(441,462,875,270)`. Camera viewport clipping follows that existing window; the source PNG is not cropped, resized, or edited. The 490-pixel list content has 220 pixels of scroll travel in the 270-pixel viewport. All eight painted file rows remain accessible.
+The complete `explorer_base.png` (1199 × 670) is placed at `(246,140)`. The complete `explorer_list.png` (1199 × 670) starts at `(246,462)` and scrolls through the painted window body `(441,462,900,270)`. Camera viewport clipping follows that existing window; the source PNG is not cropped, resized, or edited. The 490-pixel list content has 220 pixels of scroll travel in the 270-pixel viewport. All eight painted file rows remain accessible.
 
 There are no painted Open/Cancel buttons, selection highlight, added arrows, or scrollbar. Row click opens the selected fictional file; the existing painted Back arrow cancels. The intended row is the latest modified matching assignment, while the FINALFINAL and Yo rows have earlier `12:36` and `13:34` times.
 

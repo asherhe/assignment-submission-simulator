@@ -7,7 +7,7 @@ Art is pinned to `9bf904f77d571aba396d97ae7556127819c26cf0` for this integration
 | `laptop_overlay.png`, `password_note.png` | 1728 × 1080 | Whole overlays at `(0,0)` |
 | `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
-| `explorer_list.png` | 1199 × 670 | Native list at `(441,462)` inside painted body `(441,462,875,270)` |
+| `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
 | `shocked_man.png` | 930 × 529 | Original reaction drawing |
 | `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Two-photo verification at `(300,245)` and `(825,245)` |
 
