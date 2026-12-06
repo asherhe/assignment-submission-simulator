@@ -83,6 +83,15 @@ export class UI {
     return this.add(image);
   }
 
+  playAnimationOnce(asset: string, [x, y, w, h]: Rect, duration: number, onComplete: () => void) {
+    if (!this.scene.textures.exists(asset)) { onComplete(); return; }
+    this.add(this.scene.add.rectangle(x, y, w, h, 0xffffff).setOrigin(0));
+    const sprite = this.add(this.scene.add.sprite(x + w / 2, y + h / 2, asset, 0));
+    sprite.anims.create({ key: asset, frames: asset, duration, repeat: 0 });
+    sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, onComplete);
+    sprite.play(asset);
+  }
+
   private greyButtonTexture(source: string, bounds?: Rect) {
     const textures = this.scene.textures;
     const key = `${source}:grey:${bounds?.join(',') ?? 'full'}`;

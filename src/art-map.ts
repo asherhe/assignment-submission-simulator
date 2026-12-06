@@ -1,6 +1,7 @@
 import { canvasBounds, size, type Rect } from './layout.ts';
 
 export const artRevision = '7e112e10aa63bc1f49981e50519c256d529e5cc7';
+export const yippeeAnimation = { key: 'yippee-frames', frameSize: 240, durationMs: 1_160 };
 export const artSources: Record<string, { file: string; width: number; height: number; bounds: Rect }> = {
   'laptop-bezel': { file: 'laptop_overlay.png', ...size, bounds: canvasBounds },
   'browser-frame': { file: 'tab_overlay.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { artSlot } from '../src/art-map.ts';
+import { artSlot, yippeeAnimation } from '../src/art-map.ts';
 import { shuffleVerificationPhotos, verificationPhotos } from '../src/fixtures.ts';
+import { layout } from '../src/layout.ts';
 import { drawView } from '../src/views.ts';
 
 test('shuffle changes the order while preserving all nine unique photos', () => {
@@ -28,12 +29,27 @@ test('verification overlays the existing login and offers dismissal outside the 
   assert.deepEqual(transitions, ['login']);
 });
 
-test('verification advances after the final tween only if exactly the grass tiles remain selected', () => {
+test('exactly five grass tiles trigger one celebration after the final tween and before dismissal', () => {
   const tiles = [];
-  let completions = 0;
-  drawView({ beat: 'verification', finishVerification: () => completions++ }, {
+  const cues = [];
+  let finishAnimation;
+  let celebrated = false;
+  drawView({
+    beat: 'verification',
+    beginVerificationCelebration() {
+      if (celebrated) return false;
+      celebrated = true;
+      return true;
+    },
+    effects: { play: key => cues.push(['sound', key]) },
+    finishVerification: () => cues.push(['finish']),
+  }, {
     image() {},
     dismissOutside() {},
+    playAnimationOnce(asset, bounds, duration, onComplete) {
+      cues.push(['animation', asset, bounds, duration]);
+      finishAnimation = onComplete;
+    },
     photoChoice(slot, toggle) {
       const tile = { ...slot, selected: false, toggle };
       tiles.push(tile);
@@ -44,19 +60,26 @@ test('verification advances after the final tween only if exactly the grass tile
   const grass = tiles.filter(tile => tile.asset.startsWith('grass-'));
   const other = tiles.find(tile => tile.asset.startsWith('clear-'));
   for (const tile of grass.slice(0, -1)) tile.toggle();
-  assert.equal(completions, 0);
+  assert.deepEqual(cues, []);
   other.toggle();
   assert.equal(other.selected, true);
   grass.at(-1).toggle();
-  assert.equal(completions, 0, 'an extra selected tile blocks completion');
+  assert.deepEqual(cues, [], 'an extra selected tile blocks completion');
   other.toggle();
   assert.equal(other.selected, false);
-  assert.equal(completions, 0, 'wait for the final tile animation');
+  assert.deepEqual(cues, [], 'wait for the final tile animation');
   const staleCompletion = other.onComplete;
   grass[0].toggle();
   staleCompletion();
-  assert.equal(completions, 0, 'a newer edit cancels the previous successful selection');
+  assert.deepEqual(cues, [], 'a newer edit cancels the previous successful selection');
   grass[0].toggle();
   grass[0].onComplete();
-  assert.equal(completions, 1);
+  assert.deepEqual(cues, [
+    ['sound', 'yippee'],
+    ['animation', yippeeAnimation.key, layout.verificationBody, yippeeAnimation.durationMs],
+  ]);
+  grass[0].onComplete();
+  assert.equal(cues.length, 2, 'a second completion cannot replay the celebration');
+  finishAnimation(); // The challenge closes without an audio-completion event.
+  assert.deepEqual(cues.at(-1), ['finish']);
 });

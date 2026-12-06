@@ -1,4 +1,4 @@
-import { artSlot } from './art-map.ts';
+import { artSlot, yippeeAnimation } from './art-map.ts';
 import { layout, type Slot } from './layout.ts';
 import { shuffleVerificationPhotos, target } from './fixtures.ts';
 import { clock24, type Result } from './run.ts';
@@ -107,7 +107,10 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
           const correct = photos.every((item, i) => item.grass === selected.has(i));
           // Let the final selection animate; an intervening click invalidates this completion.
           updateTile(selected.has(index), correct ? () => {
-            if (version === selectionVersion) game.finishVerification();
+            if (version !== selectionVersion || !game.beginVerificationCelebration()) return;
+            game.effects.play('yippee');
+            ui.playAnimationOnce(yippeeAnimation.key, layout.verificationBody, yippeeAnimation.durationMs,
+              () => game.finishVerification());
           } : undefined);
         });
       });

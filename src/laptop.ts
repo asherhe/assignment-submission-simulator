@@ -23,6 +23,7 @@ export class Laptop extends Phaser.Scene {
   private frame!: UI;
   private view?: UI;
   private verificationView?: UI;
+  private celebratingVerification = false;
   private listView?: UI;
   private noteView?: UI;
   private submissionView?: UI;
@@ -147,13 +148,14 @@ export class Laptop extends Phaser.Scene {
     this.noteView?.destroy(); this.noteView = undefined;
     this.submissionView?.destroy(); this.submissionView = undefined;
     this.verificationView?.destroy(); this.verificationView = undefined;
+    this.celebratingVerification = false;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
     this.positionFileList = undefined;
   }
 
   go(beat: Beat, redraw = false) {
-    if (this.view && this.beat === beat && !redraw) return;
+    if (this.celebratingVerification || (this.view && this.beat === beat && !redraw)) return;
     if (beat === 'verification' && this.beat === 'login' && this.view) {
       // Preserve the native input and its painted text beneath the challenge.
       this.focus.clear();
@@ -162,7 +164,7 @@ export class Laptop extends Phaser.Scene {
       const field = this.view.fields[0];
       if (field) field.hidden = true; // The hidden DOM input must not intercept overlay clicks.
       const root = this.add.container(); this.pageRoot.add(root);
-      this.verificationView = new UI(this, root, () => this.beat === 'verification', () => this.focus.pointer());
+      this.verificationView = new UI(this, root, () => this.beat === 'verification' && !this.celebratingVerification, () => this.focus.pointer());
       drawView(this, this.verificationView);
       this.game.canvas.focus({ preventScroll: true });
       return;
@@ -226,8 +228,16 @@ export class Laptop extends Phaser.Scene {
     }
   }
 
+  beginVerificationCelebration() {
+    if (this.beat !== 'verification' || this.celebratingVerification) return false;
+    this.celebratingVerification = true;
+    this.focus.clear();
+    return true;
+  }
+
   finishVerification() {
-    if (this.beat !== 'verification') return;
+    if (this.beat !== 'verification' || !this.celebratingVerification) return;
+    this.celebratingVerification = false;
     if (!this.run.completeVerification()) {
       this.view?.fields[0]?.setAttribute('aria-invalid', 'true');
       this.go('login');
