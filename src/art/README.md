@@ -5,7 +5,7 @@ Art is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` for this integration
 | Files | Native dimensions | Placement / use |
 | --- | --- | --- |
 | `laptop_overlay.png`, `password_note.png` | 1728 × 1080 | Whole overlays at `(0,0)` |
-| `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page.png`, `recaptcha_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
+| `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page_blank.png`, `assignment_page.png`, `recaptcha_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
 | `notification_1.png`, `notification_2.png` | 361 × 197 | Painted notifications stacked in the default page; exported from the notification layers of `assets/layout/notification_1.paint` and `notification_2.paint` (`art` commit `593555f`) |

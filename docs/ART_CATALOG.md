@@ -12,7 +12,7 @@ The PNGs are the complete visible specification. This pass is pinned to art comm
 | `assets/layout/tab_overlay.png` | 1199 × 670 | Whole browser overlay at `(246,140)` |
 | `assets/layout/default_page.png` | 1199 × 670 | Whole default browser page at `(246,140)` |
 | `assets/layout/login_page.png` | 1199 × 670 | Whole login page at `(246,140)` |
-| `assets/layout/assignment_page.png` | 1199 × 670 | Whole assignment page at `(246,140)` |
+| `assets/layout/assignment_page_blank.png`, `assets/layout/assignment_page.png` | 1199 × 670 | Blank and selected-file assignment pages at `(246,140)` |
 | `assets/layout/recaptcha_page.png` | 1199 × 670 | Whole verification frame and painted prompt at `(246,140)` |
 | `assets/layout/explorer_base.png` | 1199 × 670 | Whole explorer base at `(246,140)` |
 | `assets/layout/explorer_list.png` | 1199 × 670 | Native list at `(246,462)`, scrolled inside painted body `(441,462,900,270)` |

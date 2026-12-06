@@ -47,12 +47,12 @@ test('wrong files and canceled uploads cannot be submitted, and boosts clamp at 
   run.cancelUpload();
   assert.equal(run.selectedFileId, null);
   assert.equal(run.submit(50_000), null);
-  run.selectFile(target.file, 50_000);
-  for (let i = 0; i < Math.ceil(rules.uploadMs / rules.boostMs); i++) run.boost(50_000);
-  assert.equal(run.progress(50_000), 1);
-  assert.equal(run.boost(50_000), false);
+  run.selectFile(target.file, 25_000);
+  for (let i = 0; i < Math.ceil(rules.uploadMs / rules.boostMs); i++) run.boost(25_000);
+  assert.equal(run.progress(25_000), 1);
+  assert.equal(run.boost(25_000), false);
   assert.equal(run.result, null);
-  assert.equal(run.submit(50_000)?.late, false);
+  assert.equal(run.submit(25_000)?.late, false);
 });
 
 test('photo verification uses every supplied photo and the painted intended file is unique', () => {

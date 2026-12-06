@@ -71,7 +71,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       ui.hit(layout.explorerBack, () => game.go('assignment'));
       return;
     case 'assignment': {
-      ui.image(artSlot('portal-assignment'));
+      ui.image(artSlot(game.run.selectedFileId === target.file ? 'portal-assignment' : 'portal-assignment-blank'));
       browser(game, ui);
       const progress = ui.progress(layout.progress);
       ui.hit(layout.choose, () => game.go('downloads'), { enabled: () => !game.run.result });

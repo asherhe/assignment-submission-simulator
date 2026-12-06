@@ -36,7 +36,7 @@ function inside([x, y, w, h], [bx, by, bw, bh]) {
 
 test('supplied PNGs retain exact bytes and match their mapped dimensions', () => {
   const files = readdirSync(new URL('../src/art/', import.meta.url)).filter(name => name.endsWith('.png')).sort();
-  assert.deepEqual(files, [...Object.keys(originalBlobs), 'notification_1.png', 'notification_2.png'].sort());
+  assert.deepEqual(files, [...Object.keys(originalBlobs), 'assignment_page_blank.png', 'notification_1.png', 'notification_2.png'].sort());
   assert.deepEqual(Object.values(artSources).map(source => source.file).sort(), files);
   const canvas = [0, 0, size.width, size.height];
   for (const source of Object.values(artSources)) {
