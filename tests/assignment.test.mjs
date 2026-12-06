@@ -85,15 +85,20 @@ test('the bell plays once per upload when the bar first displays 100%', () => {
 });
 
 for (const late of [false, true]) {
-  test(`a valid ${late ? 'late' : 'on-time'} submission shows its frozen in-game clock time`, () => {
+  test(`a valid ${late ? 'late' : 'on-time'} submission shows its frozen clock time and plays its result sound once`, () => {
     const run = new Run();
     run.start(0);
     run.assignmentId = target.assignment;
     run.selectFile(target.file, 0);
     let now = 0;
     const screens = [];
+    const sounds = [];
     let submit;
-    const game = { beat: 'assignment', run, now: () => now, effects: { play() {} }, showSubmission: (message, late) => screens.push({ message, late }) };
+    const game = {
+      beat: 'assignment', run, now: () => now,
+      effects: { play: key => sounds.push([key, screens.length]) },
+      showSubmission: (message, late) => screens.push({ message, late }),
+    };
     const ui = {
       image() {},
       progress: () => ({ set() {} }),
@@ -106,20 +111,25 @@ for (const late of [false, true]) {
     const tick = drawView(game, ui);
     submit();
     assert.deepEqual(screens, [], 'an unfinished upload cannot show a result');
+    assert.deepEqual(sounds, []);
     const rampMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
     for (let i = 0; i < Math.ceil(rampMs / rules.boostMs); i++) run.boost(now);
     now = rules.uploadStallMs;
     tick(now);
     assert.deepEqual(screens, [], 'upload completion is not a submission');
+    assert.deepEqual(sounds, [['upload-complete', 0]]);
     now = rules.deadlineMs + (late ? 2_000 : -1);
     tick(now);
     submit();
     const expected = { message: `you submitted${late ? ' late' : ''} on ${clock24(now)}`, late };
     assert.deepEqual(screens, [expected]);
+    const expectedSounds = [['upload-complete', 0], [late ? 'aaauuuughh' : 'yippee', 1]];
+    assert.deepEqual(sounds, expectedSounds, 'the cue starts when the result is shown');
     now += 5_000;
     submit();
     assert.deepEqual(screens, [expected], 'repeated submits do not redraw or change the result');
     drawView(game, ui);
     assert.deepEqual(screens, [expected, expected], 'redrawing keeps the original time');
+    assert.deepEqual(sounds, expectedSounds, 'resubmission and redraw do not replay the result cue');
   });
 }

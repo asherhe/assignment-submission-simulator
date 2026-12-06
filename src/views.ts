@@ -133,6 +133,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
         if (result) {
           submit.refresh();
           showResult(result);
+          game.effects.play(result.late ? 'aaauuuughh' : 'yippee');
         }
       }, {
         enabled: () => !game.run.result && game.run.uploadedFileId === target.file,
