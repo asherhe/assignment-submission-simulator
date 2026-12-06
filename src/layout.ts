@@ -33,6 +33,8 @@ export function isInExplorerPane(x: number, y: number) {
 
 // Positions use the same fixed coordinate system as the painted controls.
 export const layout = {
+  // Just inside the opaque bezel, past the right edge of the visible monitor.
+  notificationEntryX: 1425,
   password: [849, 609, 306, 47] as Rect,
   login: [936, 680, 236, 63] as Rect,
   passwordLabel: [570, 610, 230, 55] as Rect,

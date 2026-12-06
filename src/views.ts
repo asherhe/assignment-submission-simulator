@@ -1,5 +1,5 @@
 import { artSlot } from './art-map.ts';
-import { layout } from './layout.ts';
+import { layout, type Slot } from './layout.ts';
 import { shuffleVerificationPhotos, target } from './fixtures.ts';
 import { clock24, type Result } from './run.ts';
 import type { Laptop } from './laptop.ts';
@@ -16,24 +16,53 @@ function browser(game: Laptop, ui: UI) {
   ui.hit(layout.tabs[2], () => game.openAssignment());
 }
 
+function slideNotification(ui: UI, slot: Slot, y: number) {
+  const [x, , width, height] = slot.bounds;
+  const edge = layout.notificationEntryX;
+  const image = ui.image({ ...slot, bounds: [edge, y, width, height] });
+  if (!image) return;
+  image.setVisible(false);
+  ui.tween({
+    targets: image,
+    x,
+    duration: 450,
+    ease: 'Cubic.Out',
+    onUpdate: () => {
+      // Clip behind the bezel so the image can't bleed through its outer painted edges.
+      const visibleWidth = Math.min(width, edge - image.x);
+      image.setVisible(visibleWidth > 0);
+      if (visibleWidth > 0) image.setCrop(0, 0, visibleWidth, height);
+    },
+    onComplete: () => { image.setCrop().setVisible(true); },
+  });
+  return image;
+}
+
 export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
   switch (game.beat) {
     case 'title':
       // CSS shows the title during loading, fitted to the same canvas aspect.
       return;
-    case 'intro':
+    case 'intro': {
       ui.image(artSlot('default-page'));
       ui.image(artSlot('browser-frame'));
+      const upper = artSlot('notification-1');
+      const lower = artSlot('notification-2');
+      const bottomY = lower.bounds[1];
+      let first: ReturnType<typeof slideNotification>;
       ui.after(500, () => {
-        ui.image(artSlot('notification-1'));
+        first = slideNotification(ui, upper, bottomY);
         game.effects.play('notification');
       });
       ui.after(2000, () => {
-        ui.image(artSlot('notification-2'));
+        slideNotification(ui, lower, bottomY);
+        // Clear the bottom slot quickly as the incoming notification slides into it.
+        if (first) ui.tween({ targets: first, y: upper.bounds[1], duration: 240, ease: 'Quart.Out' });
         game.effects.play('notification');
       });
       ui.after(4000, () => game.go('reaction'));
       return;
+    }
     case 'reaction':
       ui.image(artSlot('intro-reaction'), 'cover');
       game.effects.play('reaction');

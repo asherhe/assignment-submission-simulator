@@ -1,16 +1,26 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { artSlot } from '../src/art-map.ts';
 import { layout } from '../src/layout.ts';
 import { drawView } from '../src/views.ts';
 
-test('opening cutscene shows both notifications before the reaction and login', () => {
+test('opening notifications slide in from offscreen and stack before the reaction and login', () => {
   const images = [];
   const transitions = [];
+  const tweens = [];
   const pending = [];
   const cues = [];
   const game = { beat: 'title', go: beat => transitions.push(beat), effects: { play: key => cues.push(key) } };
   const ui = {
-    image: ({ asset }, fit) => images.push(fit ? [asset, fit] : asset),
+    image: ({ asset, bounds: [x, y] }, fit) => {
+      images.push(fit ? [asset, fit] : asset);
+      return {
+        x, y, visible: true, crop: [],
+        setVisible(value) { this.visible = value; return this; },
+        setCrop(...rect) { this.crop = rect; return this; },
+      };
+    },
+    tween: config => tweens.push(config),
     after: (ms, callback) => pending.push({ ms, callback }),
   };
   const next = () => pending.shift().callback();
@@ -26,12 +36,38 @@ test('opening cutscene shows both notifications before the reaction and login', 
   const [first, second, reaction] = pending.map(({ ms }) => ms);
   assert.ok(0 < first && first < second && second < reaction);
   assert.deepEqual(cues, []);
+  const [, upperY] = artSlot('notification-1').bounds;
+  const [leftX, bottomY, , height] = artSlot('notification-2').bounds;
+  const right = layout.notificationEntryX;
   next();
   assert.deepEqual(images.slice(2), ['notification-1']);
   assert.deepEqual(cues, ['notification']);
+  assert.equal(tweens.length, 1);
+  const [firstSlide] = tweens;
+  const firstCard = firstSlide.targets;
+  assert.equal(firstSlide.ease, 'Cubic.Out');
+  assert.equal(firstSlide.x, leftX);
+  assert.ok(firstSlide.duration > 0 && first + firstSlide.duration < second);
+  assert.deepEqual([firstCard.x, firstCard.y, firstCard.visible], [right, bottomY, false]);
+  firstCard.x -= 50;
+  firstSlide.onUpdate();
+  assert.equal(firstCard.visible, true);
+  assert.deepEqual(firstCard.crop, [0, 0, 50, height]);
+  firstCard.x = firstSlide.x;
+  firstSlide.onComplete();
+  assert.deepEqual(firstCard.crop, []);
   next();
   assert.deepEqual(images.slice(2), ['notification-1', 'notification-2']);
   assert.deepEqual(cues, ['notification', 'notification']);
+  assert.equal(tweens.length, 3);
+  const [, secondSlide, pushUp] = tweens;
+  const secondCard = secondSlide.targets;
+  assert.deepEqual([secondCard.x, secondCard.y, secondCard.visible], [right, bottomY, false]);
+  assert.deepEqual([secondSlide.x, secondSlide.ease, secondSlide.duration], [leftX, firstSlide.ease, firstSlide.duration]);
+  assert.equal(pushUp.targets, firstCard);
+  assert.equal(firstCard.y, bottomY);
+  assert.equal(pushUp.y, upperY);
+  assert.ok(pushUp.duration > 0 && second + Math.max(pushUp.duration, secondSlide.duration) < reaction);
   assert.deepEqual(transitions, []);
   next();
   assert.deepEqual(transitions, ['reaction']);
