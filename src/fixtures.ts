@@ -1,7 +1,6 @@
 export const rules = {
   startSeconds: 23 * 3600 + 58 * 60,
   deadlineMs: 120_000,
-  introMs: 5_200,
   uploadMs: 9_000,
   boostMs: 520,
   nameLimit: 20,

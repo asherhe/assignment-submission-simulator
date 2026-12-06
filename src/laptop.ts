@@ -9,7 +9,7 @@ import { drawView, type Beat } from './views.ts';
 
 export class Laptop extends Phaser.Scene {
   run = new Run();
-  beat: Beat = 'intro';
+  beat: Beat = 'title';
   authenticated = false;
   verificationCleared = new Set<number>();
   assignmentStatus = '';
@@ -48,6 +48,12 @@ export class Laptop extends Phaser.Scene {
     this.frame.image(artSlot('laptop-bezel'));
 
     const key = (event: KeyboardEvent) => {
+      if (this.beat === 'title') {
+        if (event.repeat || event.isComposing) return;
+        event.preventDefault();
+        this.go('intro');
+        return;
+      }
       if (event.target !== canvas && !(event.target instanceof HTMLInputElement && event.target.classList.contains('game-input'))) return;
       if (this.focus.key(event)) return;
       if (event.target !== canvas || event.repeat) return;
@@ -63,8 +69,6 @@ export class Laptop extends Phaser.Scene {
       } else if (this.beat === 'verification' && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp'].includes(event.key)) {
         event.preventDefault();
         this.scrollPhotos(event.key === 'ArrowRight' ? 500 : event.key === 'ArrowLeft' ? -500 : 0, event.key === 'ArrowDown' ? 500 : event.key === 'ArrowUp' ? -500 : event.key === 'PageDown' ? 320 : event.key === 'PageUp' ? -320 : 0);
-      } else if (this.beat === 'intro' && event.key === ' ') {
-        event.preventDefault(); this.go('default');
       }
     };
     const outside = (event: FocusEvent) => { if (event.target !== canvas) this.focus.clear(); };
@@ -81,8 +85,9 @@ export class Laptop extends Phaser.Scene {
       this.input.off('wheel', wheel);
       this.clearView();
       this.frame.destroy();
+      canvas.parentElement?.classList.remove('show-title');
     });
-    this.go('intro');
+    this.go('title');
   }
 
   update() { this.tick?.(this.now()); }
@@ -100,10 +105,12 @@ export class Laptop extends Phaser.Scene {
     if (this.view && this.beat === beat && !redraw) return;
     this.clearView();
     this.beat = beat;
+    this.game.canvas.parentElement?.classList.toggle('show-title', beat === 'title');
+    this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction');
     const root = this.add.container(); this.pageRoot.add(root);
     this.view = new UI(this, root, () => !this.noteOpen, () => this.focus.pointer());
     this.tick = drawView(this, this.view) ?? undefined;
-    if (beat === 'default') this.run.start(this.now());
+    if (beat === 'login') this.run.start(this.now());
     if (beat === 'downloads') this.drawFiles();
     if (beat === 'verification') this.drawPhotos();
     this.game.canvas.focus({ preventScroll: true });
@@ -138,11 +145,12 @@ export class Laptop extends Phaser.Scene {
     if (this.beat !== 'login' || this.noteOpen) return;
     this.focus.pointer();
     for (const input of this.view?.fields ?? []) input.hidden = true;
-    const root = this.add.container(); this.overlayRoot.add(root);
+    const root = this.add.container(size.width, 0); this.overlayRoot.add(root);
     const ui = new UI(this, root, () => this.noteOpen, () => this.focus.pointer());
     this.noteView = ui;
     ui.image(artSlot('password-note'));
     ui.hit(layout.noteDismiss, () => this.closeNote());
+    ui.tween({ targets: root, x: 0, duration: 450, ease: 'Cubic.Out' });
   }
 
   private closeNote() {
@@ -220,6 +228,6 @@ export class Laptop extends Phaser.Scene {
   replay() {
     this.run = new Run(); this.authenticated = false; this.verificationCleared.clear();
     this.assignmentStatus = ''; this.noteSeen = false;
-    this.go('intro', true);
+    this.go('title', true);
   }
 }

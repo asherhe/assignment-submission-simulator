@@ -34,19 +34,21 @@ function inside([x, y, w, h], [bx, by, bw, bh]) {
   return x >= bx && y >= by && w > 0 && h > 0 && x + w <= bx + bw && y + h <= by + bh;
 }
 
-test('all nineteen supplied PNGs retain exact art-branch bytes, dimensions, and native placement', () => {
+test('supplied PNGs retain exact bytes and match their mapped dimensions', () => {
   const files = readdirSync(new URL('../src/art/', import.meta.url)).filter(name => name.endsWith('.png')).sort();
-  assert.deepEqual(files, Object.keys(originalBlobs).sort());
+  assert.deepEqual(files, [...Object.keys(originalBlobs), 'notification_1.png', 'notification_2.png'].sort());
   assert.deepEqual(Object.values(artSources).map(source => source.file).sort(), files);
   const canvas = [0, 0, size.width, size.height];
   for (const source of Object.values(artSources)) {
     const png = readFileSync(new URL(`../src/art/${source.file}`, import.meta.url));
     const blob = createHash('sha1').update(`blob ${png.length}\0`).update(png).digest('hex');
-    assert.equal(blob, originalBlobs[source.file], `${source.file} source bytes changed`);
+    if (source.file in originalBlobs) assert.equal(blob, originalBlobs[source.file], `${source.file} source bytes changed`);
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
     assert.equal(png.readUInt32BE(16), source.width, `${source.file} width`);
     assert.equal(png.readUInt32BE(20), source.height, `${source.file} height`);
-    assert.deepEqual(source.bounds.slice(2), [source.width, source.height], `${source.file} placement must be native size`);
+    if (source !== artSources['intro-reaction']) {
+      assert.deepEqual(source.bounds.slice(2), [source.width, source.height], `${source.file} placement must be native size`);
+    }
     // The native file list and photo grid have a larger scrollable world;
     // dedicated cameras show them inside the existing painted windows.
     const scrollable = source.file === 'explorer_list.png' || /^(not_)?grass_/.test(source.file);
@@ -55,6 +57,23 @@ test('all nineteen supplied PNGs retain exact art-branch bytes, dimensions, and 
   }
   assert.deepEqual(size, { width: 1728, height: 1080 });
   assert.equal(artRevision, '7e112e10aa63bc1f49981e50519c256d529e5cc7');
+});
+
+test('the title and laptop art match the fixed canvas and the reaction targets the full canvas', () => {
+  const title = readFileSync(new URL('../assets/title_screen.png', import.meta.url));
+  assert.deepEqual([title.readUInt32BE(16), title.readUInt32BE(20)], [size.width, size.height]);
+  const canvas = [0, 0, size.width, size.height];
+  assert.deepEqual(artSources['laptop-bezel'].bounds, canvas);
+  assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
+});
+
+test('both painted notifications fit inside the browser page', () => {
+  const browser = artSources['default-page'].bounds;
+  const first = artSources['notification-1'];
+  const second = artSources['notification-2'];
+  assert.ok(inside(first.bounds, browser));
+  assert.ok(inside(second.bounds, browser));
+  assert.ok(first.bounds[1] + first.height <= second.bounds[1]);
 });
 
 test('fictional login and assignment fixtures match the unmodified painted text', () => {

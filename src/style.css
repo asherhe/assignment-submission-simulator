@@ -12,6 +12,15 @@ body {
   height: 100%;
 }
 
+/* The title has the same aspect ratio as the centered FIT canvas. */
+#game.show-title::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: #fff url('../assets/title_screen.png') center / contain no-repeat;
+  pointer-events: none;
+}
+
 #game canvas {
   display: block;
   outline: none;

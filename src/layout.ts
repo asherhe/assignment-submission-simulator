@@ -1,6 +1,8 @@
 export type Rect = readonly [x: number, y: number, width: number, height: number];
 export type Slot = { asset: string; bounds: Rect };
-export const size = { width: 1728, height: 1080 };
+// The laptop art defines the fixed render size; viewport resizing is display-only.
+export const size = Object.freeze({ width: 1728, height: 1080 });
+export const canvasBounds: Rect = [0, 0, size.width, size.height];
 export const screen: Rect = [246, 140, 1199, 670];
 
 // All hit regions are native coordinates of controls painted into the PNGs.

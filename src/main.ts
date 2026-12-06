@@ -8,6 +8,7 @@ new Phaser.Game({
   parent: 'game',
   ...size,
   backgroundColor: '#ffffff',
+  // FIT scales the display only, keeping the native 1728 × 1080 canvas.
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   scene: Laptop,
   banner: false,

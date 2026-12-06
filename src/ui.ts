@@ -66,10 +66,14 @@ export class UI {
     return object;
   }
 
-  image(slot: { asset: string; bounds: Rect }) {
-    if (!this.scene.textures.exists(slot.asset)) return undefined;
-    // Supplied images are displayed whole, at their authored pixel dimensions.
-    return this.add(this.scene.add.image(slot.bounds[0], slot.bounds[1], slot.asset).setOrigin(0));
+  image({ asset, bounds: [x, y, w, h] }: { asset: string; bounds: Rect }, fit: 'native' | 'cover' = 'native') {
+    if (!this.scene.textures.exists(asset)) return undefined;
+    const image = this.scene.add.image(x, y, asset).setOrigin(0);
+    if (fit === 'cover') {
+      const scale = Math.max(w / image.width, h / image.height);
+      image.setOrigin(0.5).setPosition(x + w / 2, y + h / 2).setScale(scale);
+    }
+    return this.add(image);
   }
 
   hit(bounds: Rect, action: () => void, options: { enabled?: () => boolean } = {}): Control {

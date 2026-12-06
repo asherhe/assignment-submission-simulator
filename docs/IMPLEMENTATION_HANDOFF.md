@@ -1,22 +1,22 @@
 # Assignment Submission Simulator — current implementation plan
 
-This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PNGs are the complete visible specification. The art snapshot for this pass is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` (19 PNGs); do not fetch another moving branch revision during this integration pass.
+This plan supersedes the earlier placeholder and drawn-UI plans. The supplied PNGs are the visible specification, including the two painted notifications from `art` commit `593555f`. The gameplay art snapshot is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` (19 PNGs); do not fetch another moving branch revision during this integration pass.
 
 ## Rendering contract
 
 - Keep Phaser + TypeScript + Vite. Use a **1728 × 1080 native design canvas** with uniform whole-canvas FIT/centering for the viewport.
-- Preserve every supplied PNG byte and dimension. Render each image whole at native size: no source cropping, frame slicing, stretching, per-image scaling, image editing, or re-exporting.
+- Preserve every supplied PNG byte and dimension. Render gameplay art at native size. The opening title fits without stretching, and the reaction uses a centered cover scale clipped by the canvas. Do not edit or re-export the source images.
 - Do not add visible text, shapes, headers, prompts, masks, dimmers, trays, clocks, close/back buttons, panels, or placeholders that are absent from the images. Use invisible hit areas over painted controls.
 - The only typed field is the native password input positioned inside the painted password field. Transfer/progress/final-result text may occupy only the existing painted assignment bar. Do not replace painted labels with invented labels or add a late label over the painted Submit button.
 - Keep native inputs aligned through canvas movement and resize. Hide the password input while the note or another blocking image overlay is open. Only the top overlay receives input.
-- Keep the laptop border decorative and noninteractive. Render the supplied browser/page images in their native composition and layering. Missing assets must not be replaced with invented game graphics.
+- Keep the laptop border decorative and noninteractive. Render the supplied browser/page images in their native composition and layering.
 
 ## Current flow and interactions
 
 | Beat | Existing image and behavior |
 | --- | --- |
-| Reaction / browser page | Use the original reaction drawing, laptop, browser chrome, and default page. Do not add an intro title, subtitle, chat, or Skip button. Painted browser tabs select the local default/login pages; the assignment tab is available only after authentication. |
-| Login / note | Keep the username painted in the image (`steve098`). Automatically show the original full-canvas password-note PNG on entering login. Clicking its paper or pressing Escape dismisses it; clicking the painted Password label reopens it. No added Close button, paper masks, or code-drawn password clue. The password fixture matches the visible note exactly: `dQw4w9WgXcQ`. Wrong attempts recover in place. Password Enter and the painted Login button confirm. |
+| Title / cutscene | Fit `title_screen.png` to the fixed 16:10 canvas without stretching until a key is pressed. Show the default page inside the laptop, pop up the two painted notifications in order, show the surprised face across the canvas without the bezel, then open Login and start the run clock. Outside of the cutscene, painted browser tabs select the local default/login pages; the assignment tab is available only after authentication. |
+| Login / note | Keep the username painted in the image (`steve098`). Automatically slide the original password-note PNG in from the right on entering Login or reopening the note. Clicking its paper or pressing Escape dismisses it; clicking the painted Password label reopens it. No added Close button, paper masks, or code-drawn password clue. The password fixture matches the visible note exactly: `dQw4w9WgXcQ`. Wrong attempts recover in place. Password Enter and the painted Login button confirm. |
 | Photo verification | Render the whole original `recaptcha_page.png` and its painted prompt “Touch all images of grass:”. Place the nine original 500 × 500 photos in a native 3 × 3 scroll world. Arrow keys or the wheel pan horizontally/vertically through the existing blank photo body. Clicking grass replaces that photo with an already-supplied non-grass PNG; clicking a clear photo does nothing. Clearing all five grass photos opens the assignment automatically. Do not add a code-drawn prompt, frame, Verify/Cancel button, selection outline, or answer labels. The underlying login/browser art remains unchanged, its native input is removed during verification, and no hits pass through the overlay. |
 | Assignment / file picker | Use the original assignment image and its painted Choose File and Submit controls. Choose File opens the supplied explorer base and list images. Clicking a painted file row chooses and opens that file directly: there is no separate Open/Cancel button or added selection highlight. The painted explorer Back arrow cancels and returns to the assignment. Wheel or Up/Down scrolls the native list through the existing painted window body. The intended fictional file is row 6, `the FINAL Assignment v3.pdf`, modified `04/20 15:47`; the similarly named FINALFINAL row is older (`12:36`). A wrong row returns to the assignment with `Wrong file` only inside the existing painted bar. Do not invent a browser/system file dialog, extra arrows, scrollbar, or file-picker panel. |
 | Upload | Clicking the intended local fictional file row starts the existing simulated transfer. Keep passive completion, click boosts within the painted transfer-bar region, progress clamping, and recovery guards. Transfer feedback stays inside that bar. Upload completion does not submit or freeze the run. |
@@ -50,7 +50,7 @@ No `plan.md` exists in this repository. This handoff is the active implementatio
 ## Current acceptance checks
 
 - [x] Verify all 19 PNGs match pinned source bytes and native dimensions and appear in the supported flow.
-- [x] Verify only the PNGs and the permitted password/bar content are visible; no placeholder or invented UI remains.
+- [x] Verify only the PNGs and the permitted password/bar content are visible; no invented UI appears during gameplay.
 - [x] Test painted tabs/back/reload, note dismiss/reopen, wrong-password recovery, Enter, text editing, and input focus at multiple viewport sizes.
 - [x] Exercise the original painted verification page, native 3 × 3 scroll world in both axes, clear-photo clicks, grass replacement, automatic assignment entry after five grass choices, and overlay/input isolation.
 - [x] Exercise the actual painted explorer selection/recovery controls and intended-file transfer.

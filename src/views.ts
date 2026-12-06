@@ -1,11 +1,11 @@
 import { artSlot } from './art-map.ts';
 import { layout } from './layout.ts';
-import { rules, target } from './fixtures.ts';
+import { target } from './fixtures.ts';
 import { duration } from './run.ts';
 import type { Laptop } from './laptop.ts';
 import type { UI } from './ui.ts';
 
-export type Beat = 'intro' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
+export type Beat = 'title' | 'intro' | 'reaction' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
 
 function browser(game: Laptop, ui: UI) {
   ui.image(artSlot('browser-frame'));
@@ -18,10 +18,19 @@ function browser(game: Laptop, ui: UI) {
 
 export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
   switch (game.beat) {
+    case 'title':
+      // CSS shows the title during loading, fitted to the same canvas aspect.
+      return;
     case 'intro':
-      ui.image(artSlot('intro-reaction'));
-      ui.hit(artSlot('intro-reaction').bounds, () => game.go('default'));
-      ui.after(rules.introMs, () => game.go('default'));
+      ui.image(artSlot('default-page'));
+      ui.image(artSlot('browser-frame'));
+      ui.after(2000, () => ui.image(artSlot('notification-1')));
+      ui.after(2000, () => ui.image(artSlot('notification-2')));
+      ui.after(3000, () => game.go('reaction'));
+      return;
+    case 'reaction':
+      ui.image(artSlot('intro-reaction'), 'cover');
+      ui.after(1_800, () => game.go('login'));
       return;
     case 'default':
       ui.image(artSlot('default-page'));
