@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import notificationUrl from '../assets/sfx/discord-notification.mp3?url';
 import reactionUrl from '../assets/sfx/vine-boom.mp3?url';
+import lockInUrl from '../assets/sfx/squish.mp3?url';
 import keyUrl from '../assets/sfx/keyboard-clacking.ogg?url';
 import clickUrl from '../assets/sfx/mouse-click.ogg?url';
 import uploadCompleteUrl from '../assets/sfx/upload-finish-ding.mp3?url';
@@ -12,6 +13,7 @@ import warningBuzzUrl from '../assets/sfx/ui-warning-buzz.mp3?url';
 const effects = {
   notification: { url: notificationUrl, volume: 0.45, start: 0.12, duration: 0.30 },
   reaction: { url: reactionUrl, volume: 0.55, start: 0.075, duration: 1.1 },
+  'lock-in': { url: lockInUrl, volume: 0.55, start: 0, duration: null },
   key: { url: keyUrl, volume: 0.35, start: 0, duration: null },
   click: { url: clickUrl, volume: 0.4, start: 0, duration: null },
   'upload-complete': { url: uploadCompleteUrl, volume: 0.55, start: 0, duration: null },

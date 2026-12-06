@@ -74,6 +74,7 @@ export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now:
       return;
     case 'lock-in':
       ui.image(artSlot('intro-lock-in'), 'cover');
+      game.effects.play('lock-in');
       ui.after(lockInDurationMs, () => game.go('login'));
       return;
     case 'default':

@@ -10,5 +10,6 @@
 | `aaauuuughh.mp3` | [AAAUUUUGHHHHH (Myinstants)](https://www.myinstants.com/en/instant/aaauuuughhhhh-79383/), first groan only, stretched to 4 seconds at the original pitch | Reuse rights not verified. |
 | `heartbeat.mp3` | [Heartbeat (single sound) by Independent.nu (OpenGameArt)](https://opengameart.org/content/heartbeat-single-sound), trimmed to one beat | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). |
 | `ui-warning-buzz.mp3` | [UI Warning Buzz by SoundShelfStudio (Pixabay)](https://pixabay.com/sound-effects/film-special-effects-ui-warning-buzz-515667/), second buzz only | [Pixabay Content License](https://pixabay.com/service/license-summary/) |
+| `squish.mp3` | [Squish (Myinstants)](https://www.myinstants.com/en/instant/squish-35944/) | Reuse rights not verified. |
 
 Check reuse rights for the Myinstants clips before distributing them with the game.

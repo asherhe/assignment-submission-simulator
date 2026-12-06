@@ -282,6 +282,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
   game.beat = 'lock-in';
   assert.equal(drawView(game, ui), undefined);
   assert.deepEqual(images.at(-1), ['intro-lock-in', 'cover']);
+  assert.deepEqual(cues, ['notification', 'notification', 'reaction', 'lock-in']);
   assert.equal(pending.length, 1);
   assert.equal(pending[0].ms, 1_500);
   next();
