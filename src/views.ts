@@ -85,7 +85,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       ui.hit(layout.choose, () => game.go('downloads'), { enabled: () => !game.run.result });
       ui.hit(layout.progress, () => game.run.boost(game.now()), { enabled: () => !game.run.result && !game.run.uploadedFileId });
       const showResult = ({ late, elapsedMs }: Result) => {
-        game.showSubmission(`you submitted${late ? ' late' : ''} on ${clock24(elapsedMs)}`);
+        game.showSubmission(`you submitted${late ? ' late' : ''} on ${clock24(elapsedMs)}`, late);
       };
       const submit = ui.hit(layout.submit, () => {
         const result = game.run.submit(game.now());

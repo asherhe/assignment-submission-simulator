@@ -59,9 +59,9 @@ for (const late of [false, true]) {
     run.assignmentId = target.assignment;
     run.selectFile(target.file, 0);
     let now = 0;
-    const messages = [];
+    const screens = [];
     let submit;
-    const game = { beat: 'assignment', run, now: () => now, showSubmission: (message) => messages.push(message) };
+    const game = { beat: 'assignment', run, now: () => now, showSubmission: (message, late) => screens.push({ message, late }) };
     const ui = {
       image() {},
       progress: () => ({ set() {} }),
@@ -73,21 +73,21 @@ for (const late of [false, true]) {
     };
     const tick = drawView(game, ui);
     submit();
-    assert.deepEqual(messages, [], 'an unfinished upload cannot show a result');
+    assert.deepEqual(screens, [], 'an unfinished upload cannot show a result');
     const rampMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
     for (let i = 0; i < Math.ceil(rampMs / rules.boostMs); i++) run.boost(now);
     now = rules.uploadStallMs;
     tick(now);
-    assert.deepEqual(messages, [], 'upload completion is not a submission');
+    assert.deepEqual(screens, [], 'upload completion is not a submission');
     now = rules.deadlineMs + (late ? 2_000 : -1);
     tick(now);
     submit();
-    const message = `you submitted${late ? ' late' : ''} on ${clock24(now)}`;
-    assert.deepEqual(messages, [message]);
+    const expected = { message: `you submitted${late ? ' late' : ''} on ${clock24(now)}`, late };
+    assert.deepEqual(screens, [expected]);
     now += 5_000;
     submit();
-    assert.deepEqual(messages, [message], 'repeated submits do not redraw or change the result');
+    assert.deepEqual(screens, [expected], 'repeated submits do not redraw or change the result');
     drawView(game, ui);
-    assert.deepEqual(messages, [message, message], 'redrawing keeps the original time');
+    assert.deepEqual(screens, [expected, expected], 'redrawing keeps the original time');
   });
 }

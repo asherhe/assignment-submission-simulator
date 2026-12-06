@@ -158,11 +158,11 @@ export class Laptop extends Phaser.Scene {
 
   openAssignment() { this.go(this.authenticated ? 'assignment' : 'login'); }
 
-  showSubmission(message: string) {
+  showSubmission(message: string, late: boolean) {
     if (this.submissionView) return;
     const root = this.add.container(); this.overlayRoot.add(root);
     this.submissionView = new UI(this, root, () => false, () => {});
-    this.submissionView.submission(message);
+    this.submissionView.submission(message, late);
   }
 
   private focusPassword() {

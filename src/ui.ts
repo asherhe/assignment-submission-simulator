@@ -204,12 +204,15 @@ export class UI {
     return node;
   }
 
-  submission(message: string) {
-    this.add(this.scene.add.rectangle(0, 0, size.width, size.height, 0x198c3f, 0.48).setOrigin(0));
+  submission(message: string, late: boolean) {
+    const theme = late
+      ? { tint: 0xb5262e, stroke: '#501319', headline: 'aw man :(' }
+      : { tint: 0x198c3f, stroke: '#10351d', headline: 'yippee!' };
+    this.add(this.scene.add.rectangle(0, 0, size.width, size.height, theme.tint, 0.48).setOrigin(0));
     const centerX = size.width / 2;
     const centerY = size.height / 2;
-    const style = { fontFamily: 'system-ui, sans-serif', color: '#ffffff', stroke: '#10351d' };
-    this.add(this.scene.add.text(centerX, centerY - 84, 'yippee!', {
+    const style = { fontFamily: 'system-ui, sans-serif', color: '#ffffff', stroke: theme.stroke };
+    this.add(this.scene.add.text(centerX, centerY - 84, theme.headline, {
       ...style, fontSize: '144px', fontStyle: 'bold', strokeThickness: 9,
     }).setOrigin(0.5));
     this.add(this.scene.add.text(centerX, centerY + 62, message, {
