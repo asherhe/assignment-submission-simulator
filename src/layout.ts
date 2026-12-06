@@ -11,6 +11,7 @@ export const layout = {
   login: [936, 680, 236, 63] as Rect,
   passwordLabel: [570, 610, 230, 55] as Rect,
   noteDismiss: [1110, 450, 320, 395] as Rect,
+  noteHover: [1040, 375, 475, 555] as Rect,
   choose: [506, 483, 286, 90] as Rect,
   submit: [1054, 696, 234, 61] as Rect,
   progress: [480, 614, 660, 34] as Rect,

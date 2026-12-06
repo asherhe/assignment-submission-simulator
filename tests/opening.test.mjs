@@ -21,12 +21,16 @@ test('opening cutscene shows both notifications before the reaction and login', 
   game.beat = 'intro';
   drawView(game, ui);
   assert.deepEqual(images, ['default-page', 'browser-frame']);
-  assert.equal(pending.length, 2);
-  assert.ok(pending[0].ms > 0 && pending[0].ms < pending[1].ms);
+  assert.equal(pending.length, 3);
+  const [first, second, reaction] = pending.map(({ ms }) => ms);
+  assert.ok(0 < first && first < second && second < reaction);
   assert.deepEqual(cues, []);
   next();
-  assert.deepEqual(images.slice(2), ['notification-1', 'notification-2']);
+  assert.deepEqual(images.slice(2), ['notification-1']);
   assert.deepEqual(cues, ['notification']);
+  next();
+  assert.deepEqual(images.slice(2), ['notification-1', 'notification-2']);
+  assert.deepEqual(cues, ['notification', 'notification']);
   assert.deepEqual(transitions, []);
   next();
   assert.deepEqual(transitions, ['reaction']);
@@ -34,7 +38,7 @@ test('opening cutscene shows both notifications before the reaction and login', 
   game.beat = 'reaction';
   drawView(game, ui);
   assert.deepEqual(images.at(-1), ['intro-reaction', 'cover']);
-  assert.deepEqual(cues, ['notification', 'reaction']);
+  assert.deepEqual(cues, ['notification', 'notification', 'reaction']);
   assert.equal(pending.length, 1);
   assert.ok(pending[0].ms > 0);
   next();

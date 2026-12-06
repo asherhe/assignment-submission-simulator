@@ -25,6 +25,7 @@ export class Laptop extends Phaser.Scene {
   private view?: UI;
   private listView?: UI;
   private noteView?: UI;
+  private noteClosing = false;
   private tick?: (now: number) => void;
   private listScroll = 0;
   private photoScrollX = 0;
@@ -90,12 +91,14 @@ export class Laptop extends Phaser.Scene {
     window.addEventListener('click', click, true);
     window.addEventListener('focusin', outside);
     this.input.on('wheel', wheel);
+    this.input.on('pointermove', this.hoverNote, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', key);
       window.removeEventListener('click', click, true);
       this.effects.destroy();
       window.removeEventListener('focusin', outside);
       this.input.off('wheel', wheel);
+      this.input.off('pointermove', this.hoverNote, this);
       this.clearView();
       this.frame.destroy();
       canvas.parentElement?.classList.remove('show-title');
@@ -108,6 +111,7 @@ export class Laptop extends Phaser.Scene {
   private clearView() {
     this.focus.clear();
     this.tick = undefined;
+    this.noteClosing = false;
     this.noteView?.destroy(); this.noteView = undefined;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
@@ -159,17 +163,33 @@ export class Laptop extends Phaser.Scene {
     this.focus.pointer();
     for (const input of this.view?.fields ?? []) input.hidden = true;
     const root = this.add.container(size.width, 0); this.overlayRoot.add(root);
-    const ui = new UI(this, root, () => this.noteOpen, () => this.focus.pointer());
+    const ui = new UI(this, root, () => this.noteOpen && !this.noteClosing, () => this.focus.pointer());
     this.noteView = ui;
     ui.image(artSlot('password-note'));
     ui.hit(layout.noteDismiss, () => this.closeNote());
     ui.tween({ targets: root, x: 0, duration: 450, ease: 'Cubic.Out' });
   }
 
+  private hoverNote(pointer: Phaser.Input.Pointer) {
+    const note = this.noteView;
+    if (!note || this.noteClosing || pointer.wasTouch || pointer.isDown) return;
+    const [x, y, w, h] = layout.noteHover;
+    const localX = pointer.x - note.root.x;
+    if (localX >= x && localX <= x + w && pointer.y >= y && pointer.y <= y + h) this.closeNote();
+  }
+
   private closeNote() {
+    const note = this.noteView;
+    if (!note || this.noteClosing) return;
+    this.noteClosing = true;
     this.focus.pointer();
-    this.noteView?.destroy(); this.noteView = undefined;
-    for (const input of this.view?.fields ?? []) input.hidden = false;
+    this.tweens.killTweensOf(note.root);
+    note.tween({ targets: note.root, x: size.width, duration: 350, ease: 'Quad.In', onComplete: () => {
+      if (this.noteView !== note) return;
+      note.destroy(); this.noteView = undefined;
+      this.noteClosing = false;
+      for (const input of this.view?.fields ?? []) input.hidden = false;
+    } });
   }
 
   private drawFiles() {

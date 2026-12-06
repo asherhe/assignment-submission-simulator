@@ -16,7 +16,7 @@ The design canvas is **1728 × 1080**. Gameplay art renders at native size, and 
 
 `src/art-map.ts` maps source files; `src/layout.ts` records native placement and invisible hit areas over painted controls. The current flow uses no custom headings, chat, tray/clock, masks, prompts, panels, close/back buttons, receipt page, or leaderboard UI. Only the native password input inside its drawn field and transfer/result content inside the drawn assignment bar are code-rendered visible content.
 
-The password note slides in from the right to its original position and hides the blocked native field. Click its paper or press Escape to dismiss; click the painted Password label to reopen. Painted browser controls handle navigation and replay. The intended filename and credential fixtures match the literal art: `the FINAL Assignment v3.pdf`, username `steve098`, password `dQw4w9WgXcQ`.
+The password note slides in from the right to its original position and hides the blocked native field. Move the mouse near its paper, click it, or press Escape to slide it off to the right; click the painted Password label to reopen. Painted browser controls handle navigation and replay. The intended filename and credential fixtures match the literal art: `the FINAL Assignment v3.pdf`, username `steve098`, password `dQw4w9WgXcQ`.
 
 All files and interactions are fictional. No real authentication, system file picker, uploads, backend, or external navigation occurs. See [the current plan](../../docs/IMPLEMENTATION_HANDOFF.md) for behavior and [the source inventory](../../docs/ART_CATALOG.md) for original paths.
 

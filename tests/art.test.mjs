@@ -95,7 +95,8 @@ test('invisible interaction bounds follow painted fields, buttons, browser contr
   for (const tab of layout.tabs) assert.ok(inside(tab, [246, 140, 970, 80]));
   assert.equal(layout.photoTiles.length, 9);
   layout.photoTiles.forEach((bounds, index) => assert.deepEqual(bounds, [640 + (index % 3) * 500, 425 + Math.floor(index / 3) * 500, 500, 500]));
-  assert.ok(inside(layout.noteDismiss, [0, 0, size.width, size.height]));
+  assert.ok(inside(layout.noteDismiss, layout.noteHover));
+  assert.ok(inside(layout.noteHover, [0, 0, size.width, size.height]));
 });
 
 

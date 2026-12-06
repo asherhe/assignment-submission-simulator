@@ -24,12 +24,15 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
     case 'intro':
       ui.image(artSlot('default-page'));
       ui.image(artSlot('browser-frame'));
-      ui.after(2000, () => {
+      ui.after(500, () => {
         ui.image(artSlot('notification-1'));
+        game.effects.play('notification');
+      });
+      ui.after(2000, () => {
         ui.image(artSlot('notification-2'));
         game.effects.play('notification');
       });
-      ui.after(3000, () => game.go('reaction'));
+      ui.after(4000, () => game.go('reaction'));
       return;
     case 'reaction':
       ui.image(artSlot('intro-reaction'), 'cover');
