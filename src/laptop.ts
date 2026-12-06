@@ -193,6 +193,7 @@ export class Laptop extends Phaser.Scene {
 
   go(beat: Beat, redraw = false) {
     if (this.celebratingVerification || (this.view && this.beat === beat && !redraw)) return;
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (beat === 'verification' && this.beat === 'login' && this.view) {
       // Preserve the native input and its painted text beneath the challenge.
       this.focus.clear();
@@ -201,8 +202,26 @@ export class Laptop extends Phaser.Scene {
       const field = this.view.fields[0];
       if (field) field.hidden = true; // The hidden DOM input must not intercept overlay clicks.
       const root = this.add.container(); this.pageRoot.add(root);
-      this.verificationView = new UI(this, root, () => this.beat === 'verification' && !this.celebratingVerification, () => this.focus.pointer());
-      drawView(this, this.verificationView);
+      const ui = new UI(this, root,
+        () => this.beat === 'verification' && root.scaleX === 1 && !this.celebratingVerification,
+        () => this.focus.pointer(),
+      );
+      this.verificationView = ui;
+      drawView(this, ui);
+      if (!reducedMotion) {
+        const [x, y, width, height] = layout.login;
+        const pivotX = x + width / 2;
+        const pivotY = y + height / 2;
+        const zoom = { scale: 0 };
+        const place = () => {
+          // Keep the button center fixed while scaling the panel's canvas coordinates.
+          const { scale } = zoom;
+          root.setPosition((1 - scale) * pivotX, (1 - scale) * pivotY)
+            .setScale(scale).setVisible(scale > 0);
+        };
+        place();
+        ui.tween({ targets: zoom, scale: 1, duration: 280, ease: 'Cubic.Out', onUpdate: place, onComplete: place });
+      }
       this.game.canvas.focus({ preventScroll: true });
       return;
     }
@@ -223,7 +242,6 @@ export class Laptop extends Phaser.Scene {
       this.drawFiles();
       return;
     }
-    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const outgoingTitle = beat === 'intro' && this.beat === 'title' && !reducedMotion ? this.view : undefined;
     if (outgoingTitle) this.view = undefined; // Keep the title visible while the camera leaves it.
     this.clearView();
