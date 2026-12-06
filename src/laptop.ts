@@ -30,7 +30,7 @@ export class Laptop extends Phaser.Scene {
   private pointerX?: number;
   private tick?: (now: number) => void;
   private listScroll = 0;
-  private fileShake?: Animation;
+  private screenShake?: Animation;
 
   get noteOpen() { return !!this.noteView; }
   now() { return Math.floor(performance.now()); }
@@ -143,7 +143,7 @@ export class Laptop extends Phaser.Scene {
   private clearView() {
     this.focus.clear();
     this.tick = undefined;
-    this.fileShake?.cancel(); this.fileShake = undefined;
+    this.screenShake?.cancel(); this.screenShake = undefined;
     this.noteView?.destroy(); this.noteView = undefined;
     this.submissionView?.destroy(); this.submissionView = undefined;
     this.verificationView?.destroy(); this.verificationView = undefined;
@@ -220,7 +220,10 @@ export class Laptop extends Phaser.Scene {
   }
 
   confirmPassword(value: string) {
-    if (this.beat === 'login' && this.run.beginVerification(value)) this.go('verification');
+    if (this.beat === 'login' && this.run.beginVerification(value)) {
+      this.view?.fields[0]?.removeAttribute('aria-invalid');
+      this.go('verification');
+    }
   }
 
   finishVerification() {
@@ -228,6 +231,7 @@ export class Laptop extends Phaser.Scene {
     if (!this.run.completeVerification()) {
       this.view?.fields[0]?.setAttribute('aria-invalid', 'true');
       this.go('login');
+      this.shakeScreen();
       return;
     }
     this.authenticated = true;
@@ -330,15 +334,19 @@ export class Laptop extends Phaser.Scene {
   private chooseFile(index: number) {
     if (this.beat !== 'downloads') return;
     if (!this.run.selectFile(files[index].id, this.now())) {
-      // Shake the composed canvas so the clipped file list moves with the explorer frame.
-      this.fileShake?.cancel();
-      this.fileShake = this.game.canvas.animate(
-        [0, -7, 7, -5, 5, -2, 0].map(x => ({ transform: `translateX(${x}px)` })),
-        { duration: 250 },
-      );
+      this.shakeScreen();
       return;
     }
     this.go('assignment');
+  }
+
+  private shakeScreen() {
+    // Animate the composed canvas so page art, text, and overlays all move together.
+    this.screenShake?.cancel();
+    this.screenShake = this.game.canvas.animate(
+      [0, -7, 7, -5, 5, -2, 0].map(x => ({ transform: `translateX(${x}px)` })),
+      { duration: 250 },
+    );
   }
 
   replay(startImmediately = false) {

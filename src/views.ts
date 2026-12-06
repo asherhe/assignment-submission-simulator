@@ -76,7 +76,9 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       browser(game, ui);
       return;
     case 'login': {
-      const page = ui.image(artSlot('portal-login'));
+      ui.image(artSlot('portal-login'));
+      const buttonImage = ui.image(artSlot('portal-login-button'));
+      const incorrect = ui.image(artSlot('portal-login-incorrect'))?.setVisible(false);
       browser(game, ui);
       const field = ui.field(layout.password, {
         label: 'Painted password field', type: 'text', maxLength: 64,
@@ -85,11 +87,11 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       });
       const login = ui.hit(layout.login, () => game.confirmPassword(field.value), {
         enabled: () => field.value.length > 0,
-        paintedOn: page,
+        buttonImage,
       });
       login.refresh();
       ui.hit(layout.passwordLabel, () => game.openNote());
-      return;
+      return () => { incorrect?.setVisible(field.getAttribute('aria-invalid') === 'true'); };
     }
     case 'verification': {
       const panel = artSlot('recaptcha-page');

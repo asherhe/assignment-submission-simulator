@@ -97,18 +97,19 @@ test('opening notifications slide in from offscreen and stack before the reactio
   assert.deepEqual(transitions, ['reaction', 'login']);
 });
 
-test('Login is grey and inactive only while the password field is empty', () => {
-  const page = { asset: 'portal-login' };
+test('the standalone Login button is grey and inactive only while the password field is empty', () => {
+  const button = { asset: 'portal-login-button' };
   const field = { value: '' };
   const attempts = [];
   const enabledStates = [];
   let options;
   let login;
   drawView({ beat: 'login', confirmPassword: value => attempts.push(value) }, {
-    image: slot => slot.asset === page.asset ? page : undefined,
+    image: slot => slot.asset === button.asset ? button : undefined,
     hit(bounds, action, config) {
       if (bounds !== layout.login) return;
-      assert.equal(config.paintedOn, page);
+      assert.equal(config.buttonImage, button);
+      assert.equal(config.paintedOn, undefined);
       return (login = {
         activate: () => { if (config.enabled()) action(); },
         refresh: () => enabledStates.push(config.enabled()),
@@ -135,4 +136,26 @@ test('Login is grey and inactive only while the password field is empty', () => 
   login.activate();
   assert.deepEqual(enabledStates, [false, true, false]);
   assert.equal(attempts.length, 2);
+});
+
+test('the wrong-password layer is visible only while the retained field is marked invalid', () => {
+  const visible = [];
+  let invalid = null;
+  const field = { value: 'still typed', getAttribute: name => name === 'aria-invalid' ? invalid : null };
+  const tick = drawView({ beat: 'login' }, {
+    image(slot) {
+      if (slot.asset !== 'portal-login-incorrect') return;
+      return { setVisible(value) { visible.push(value); return this; } };
+    },
+    hit: () => ({ refresh() {} }),
+    field: () => field,
+  });
+  assert.deepEqual(visible, [false]);
+  invalid = 'true';
+  tick(0);
+  assert.deepEqual(visible, [false, true]);
+  assert.equal(field.value, 'still typed');
+  invalid = null;
+  tick(0);
+  assert.deepEqual(visible, [false, true, false]);
 });

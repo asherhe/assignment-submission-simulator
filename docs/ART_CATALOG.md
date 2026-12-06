@@ -1,6 +1,6 @@
 # Assignment Submission Simulator — supplied art inventory
 
-The PNGs are the complete visible specification. This pass is pinned to art commit `7e112e10aa63bc1f49981e50519c256d529e5cc7`, containing **19 PNGs**. Keep every file byte-for-byte unchanged and render whole images at their native dimensions. The deliberately rough appearance, painted labels, and composition are intentional.
+The PNGs are the complete visible specification. The base snapshot is art commit `7e112e10aa63bc1f49981e50519c256d529e5cc7`, with newer login and verification exports. Keep every file byte-for-byte unchanged and render whole images at their native dimensions. The deliberately rough appearance, painted labels, and composition are intentional.
 
 ## Core and page PNGs
 
@@ -11,7 +11,7 @@ The PNGs are the complete visible specification. This pass is pinned to art comm
 | `assets/shocked_man.png` | 930 × 529 | Original reaction drawing |
 | `assets/layout/tab_overlay.png` | 1199 × 670 | Whole browser overlay at `(246,140)` |
 | `assets/layout/default_page.png` | 1199 × 670 | Whole default browser page at `(246,140)` |
-| `assets/layout/login_page.png` | 1199 × 670 | Whole login page at `(246,140)` |
+| `assets/layout/login_page.png`, `assets/layout/login_page_login.png`, `assets/layout/login_page_incorrect.png` | 1199 × 670 | Login base, button, and incorrect-password overlay, all at `(246,140)` |
 | `assets/layout/assignment_page_blank.png`, `assets/layout/assignment_page.png` | 1199 × 670 | Blank and selected-file assignment pages at `(246,140)` |
 | `assets/layout/recaptcha_page.png` | 1199 × 670 | Whole verification frame and painted prompt at `(246,140)` |
 | `assets/layout/explorer_base.png` | 1199 × 670 | Whole explorer base at `(246,140)` |
@@ -38,4 +38,4 @@ There are no separate receipt, leaderboard, chat, or custom modal-panel PNGs in 
 
 The Explorer opens over the existing browser view. The unmodified Explorer frame covers the edges of the scrolling list, which is clipped at render time to the painted cutout. A fixed white backing keeps the list readable without making the source PNG opaque. Eight painted rows are accessible over 220 pixels of scroll travel. Clicking a row opens a file; Escape closes the picker. The painted arrows are decorative. No code-drawn selection highlight, arrows, or scrollbar is added.
 
-Original PNG hashes and dimension contracts are recorded and tested in `tests/art.test.mjs`; all 19 match the pinned branch. Current production verification is recorded in [the evidence log](IMPLEMENTATION_CHECKLIST.md).
+PNG hashes and dimension contracts for the installed artwork are recorded and tested in `tests/art.test.mjs`. Current production verification is recorded in [the evidence log](IMPLEMENTATION_CHECKLIST.md).

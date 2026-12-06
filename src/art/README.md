@@ -1,11 +1,12 @@
 # Installed PNG specification
 
-The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The installed PNGs retain their source bytes, including the updated `assets/layout/recaptcha_page.png` and `assets/recaptcha/frame.png`.
+The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The installed PNGs retain their source bytes, including the updated login, CAPTCHA, and selection-frame artwork.
 
 | Files | Native dimensions | Placement / use |
 | --- | --- | --- |
 | `laptop_overlay.png`, `password_note.png` | 1728 × 1080 | Whole overlays at `(0,0)` |
 | `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page_blank.png`, `assignment_page.png`, `recaptcha_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
+| `login_page_login.png`, `login_page_incorrect.png` | 1199 × 670 | Standalone Login button and error layers at `(246,140)` |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
 | `notification_1.png`, `notification_2.png` | 361 × 197 | Painted notifications stacked in the default page; exported from the notification layers of `assets/layout/notification_1.paint` and `notification_2.paint` (`art` commit `593555f`) |
@@ -27,4 +28,4 @@ The browser remains visible behind the Explorer. The native list scrolls by whee
 
 ## Painted verification interaction
 
-The updated `recaptcha_page.png` renders whole at `(246,140)` and already contains the prompt “Touch all images of grass:”. A shuffled, fully visible 3 × 3 grid fits inside its painted body `(606,444,384,314)` without cropping or editing the source PNGs. Click a tile or use Tab and Enter to toggle it. Selected photos animate to 90% size and 60% opacity, with the painted frame centered above them. When exactly the five grass tiles are selected, the last animation leads to the assignment if the password was correct, or back to Login if it was wrong. No Verify button is needed, and the login input is removed while verification is active.
+The updated `recaptcha_page.png` renders whole at `(246,140)` and already contains the prompt “Touch all images of grass:”. A shuffled, fully visible 3 × 3 grid fits inside its painted body `(606,444,384,314)` without cropping or editing the source PNGs. Click a tile or use Tab and Enter to toggle it. Selected photos animate to 90% size and 60% opacity, with the painted frame centered above them. When exactly the five grass tiles are selected, the last animation leads to the assignment if the password was correct, or back to Login if it was wrong. No Verify button is needed. The login input is hidden but its value is retained while verification is active. When a solved challenge reveals a wrong password, Login shows the painted error layer and the screen shakes.

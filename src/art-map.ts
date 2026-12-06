@@ -6,6 +6,8 @@ export const artSources: Record<string, { file: string; width: number; height: n
   'browser-frame': { file: 'tab_overlay.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'default-page': { file: 'default_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'portal-login': { file: 'login_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
+  'portal-login-button': { file: 'login_page_login.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
+  'portal-login-incorrect': { file: 'login_page_incorrect.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'portal-assignment-blank': { file: 'assignment_page_blank.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'portal-assignment': { file: 'assignment_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'password-note': { file: 'password_note.png', width: 1728, height: 1080, bounds: [0, 0, 1728, 1080] },

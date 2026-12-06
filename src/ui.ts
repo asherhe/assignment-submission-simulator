@@ -83,9 +83,9 @@ export class UI {
     return this.add(image);
   }
 
-  private greyButtonTexture(page: Phaser.GameObjects.Image, source: string, [x, y, w, h]: Rect) {
+  private greyButtonTexture(source: string, bounds?: Rect) {
     const textures = this.scene.textures;
-    const key = `${source}:grey:${x},${y},${w},${h}`;
+    const key = `${source}:grey:${bounds?.join(',') ?? 'full'}`;
     if (textures.exists(key)) return key;
     const art = textures.get(source).getSourceImage();
     if (!(art instanceof HTMLImageElement)) return source;
@@ -94,8 +94,7 @@ export class UI {
     const context = texture.context;
     // Replace the painted pixels rather than drawing over them; keep their original alpha and lettering.
     context.drawImage(art, 0, 0);
-    const left = x - page.x;
-    const top = y - page.y;
+    const [left, top, w, h] = bounds ?? [0, 0, art.naturalWidth, art.naturalHeight];
     const patch = context.getImageData(left, top, w, h);
     for (let i = 0; i < patch.data.length; i += 4) {
       const grey = 0.2126 * patch.data[i] + 0.7152 * patch.data[i + 1] + 0.0722 * patch.data[i + 2];
@@ -108,7 +107,8 @@ export class UI {
 
   hit(bounds: Rect, action: () => void, options: {
     enabled?: () => boolean;
-    paintedOn?: Phaser.GameObjects.Image;
+    paintedOn?: Phaser.GameObjects.Image; // Grayscale only the button area of the page.
+    buttonImage?: Phaser.GameObjects.Image; // Grayscale the entire standalone sprite.
     parent?: Phaser.GameObjects.Container;
     hover?: (over: boolean) => void;
     clip?: (x: number, y: number) => boolean;
@@ -129,8 +129,8 @@ export class UI {
     (options.parent ?? this.root).add(zone);
     let pressed: number | null = null;
     let wasEnabled = true;
-    const page = options.paintedOn;
-    const source = page?.texture.key;
+    const button = options.buttonImage ?? options.paintedOn;
+    const source = button?.texture.key;
     const refresh = () => {
       const enabled = interactive();
       if (enabled === wasEnabled) return;
@@ -140,7 +140,10 @@ export class UI {
         pressed = null;
         zone.disableInteractive(true);
       }
-      if (page && source) page.setTexture(enabled ? source : this.greyButtonTexture(page, source, bounds));
+      if (button && source) {
+        const region: Rect | undefined = options.buttonImage ? undefined : [x - button.x, y - button.y, w, h];
+        button.setTexture(enabled ? source : this.greyButtonTexture(source, region));
+      }
     };
     const control = { enabled: interactive, focus: (_value: boolean) => {}, activate, refresh };
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (interactive()) pressed = pointer.id; });

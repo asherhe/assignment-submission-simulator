@@ -41,7 +41,7 @@ export const layout = {
   // Just inside the opaque bezel, past the right edge of the visible monitor.
   notificationEntryX: 1425,
   password: [849, 609, 306, 47] as Rect,
-  login: [936, 680, 236, 63] as Rect,
+  login: [960, 683, 229, 58] as Rect, // Painted extents of the standalone button, in canvas coordinates.
   passwordLabel: [570, 610, 230, 55] as Rect,
   noteDismiss: [1110, 450, 320, 395] as Rect,
   choose: [506, 483, 286, 90] as Rect,

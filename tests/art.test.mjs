@@ -7,12 +7,14 @@ import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffs
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
 // Protect the source bytes and native placements of installed artwork, including
-// the updated verification exports installed after the origin/art@7e112e1 baseline.
+// the updated verification and login exports installed after origin/art@7e112e1.
 const expectedBlobs = {
   'laptop_overlay.png': 'dfd7c6de2b7cb2cf8841f3b3e0b21f2e813d44fb',
   'assignment_page.png': '21ea75d45409850331c64cb081777f3317501ba6',
   'default_page.png': '4668036b106b7c888bb7e6bc84b5fcfa43a80b09',
-  'login_page.png': 'e07224d9b134d24d790e7bdace9484b2460de70b',
+  'login_page.png': '7600696d2fbf4d3f86c4652763ad628702e422be',
+  'login_page_login.png': 'db79fd2817adc2d4a66e2810b27d3d9d4d3db4db',
+  'login_page_incorrect.png': 'e20d8f8052798cd7122b88e31a77a871d1384f3a',
   'tab_overlay.png': 'e56b2c60abd672da6d08bbefa1c17203fd095c1f',
   'password_note.png': '6872e6e7c9981516f498f1123bc970d49cdc590c',
   'shocked_man.png': '8835e616adbeb0e173bfb18545402d335f78bda8',
@@ -67,6 +69,13 @@ test('the title and laptop art match the fixed canvas and the reaction targets t
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
 });
 
+test('the three Login layers use the same native placement', () => {
+  const base = artSources['portal-login'];
+  for (const asset of ['portal-login-button', 'portal-login-incorrect']) {
+    assert.deepEqual(artSources[asset].bounds, base.bounds);
+  }
+});
+
 test('the clock is inset from the top-right corner of the painted browser', () => {
   const [left, top, width] = artSources['browser-frame'].bounds;
   assert.deepEqual(layout.clock, { x: left + width - 24, y: top + 24 });
@@ -97,7 +106,7 @@ test('fictional login and assignment fixtures match the unmodified painted text'
 test('invisible interaction bounds follow painted fields, buttons, browser controls, and native photos', () => {
   // Painted regions are intentionally generous at their rough hand-drawn edges.
   assert.ok(inside(layout.password, [836, 590, 350, 85]), 'password input must stay in painted field');
-  assert.ok(inside(layout.login, [930, 675, 250, 80]), 'login hit area must follow painted Login');
+  assert.deepEqual(layout.login, [960, 683, 229, 58], 'hit area must cover the full painted Login button');
   assert.ok(inside(layout.choose, [500, 475, 300, 105]), 'Choose File hit area must follow painted button');
   assert.ok(inside(layout.submit, [1040, 685, 260, 85]), 'Submit hit area must follow painted button');
   assert.ok(inside(layout.progress, [450, 575, 730, 100]), 'progress must stay in painted trough');
