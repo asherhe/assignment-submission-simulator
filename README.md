@@ -18,7 +18,11 @@ pnpm run build
 pnpm run preview --host 127.0.0.1
 ```
 
-The preview serves `dist/` locally; no deployment is configured.
+The preview serves `dist/` locally.
+
+## Deploy to GitHub Pages
+
+In the GitHub repository, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The **Deploy to GitHub Pages** workflow runs on pushes to `main`, or manually from the **Actions** tab with `main` selected. It runs the production build, then publishes `dist/`.
 
 ## Current flow
 
