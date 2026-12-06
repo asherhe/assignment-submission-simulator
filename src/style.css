@@ -1,13 +1,13 @@
 @font-face {
   font-family: 'Comic Neue';
-  src: url('/fonts/comic-neue/ComicNeue-Regular.woff2') format('woff2');
+  src: url('../assets/fonts/comic-neue/ComicNeue-Regular.woff2') format('woff2');
   font-weight: 400;
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Comic Neue';
-  src: url('/fonts/comic-neue/ComicNeue-Bold.woff2') format('woff2');
+  src: url('../assets/fonts/comic-neue/ComicNeue-Bold.woff2') format('woff2');
   font-weight: 700;
   font-display: swap;
 }

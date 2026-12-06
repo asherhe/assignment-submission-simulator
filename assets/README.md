@@ -1,6 +1,6 @@
-# Installed PNG specification
+# Gameplay artwork
 
-The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The installed PNGs retain their source bytes, including the updated login, CAPTCHA, and selection-frame artwork.
+The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The game reads the PNGs directly from this directory, including the updated login, CAPTCHA, and selection-frame artwork.
 
 | Files | Native dimensions | Placement / use |
 | --- | --- | --- |
@@ -9,7 +9,7 @@ The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The inst
 | `login_page_login.png`, `login_page_incorrect.png` | 1199 × 670 | Standalone Login button and error layers at `(246,140)` |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
-| `notification_1.png`, `notification_2.png` | 361 × 179 | Painted notifications stacked in the default page; installed from `assets/notifs/notif_1.png` and `assets/notifs/notif_2.png` |
+| `notifs/notif_1.png`, `notifs/notif_2.png` | 361 × 179 | Painted notifications stacked in the default page |
 | `shocked_man.png`, `lock_in.png` | 930 × 529 | Centered cover scale across the full canvas, with the laptop overlay hidden |
 | `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Shuffled 3 × 3 grid scaled uniformly to fit the painted `(606,444,384,314)` body |
 | `frame.png` | 540 × 540 | Centered on each selected photo and scaled by the same factor as a full-size photo |
@@ -20,7 +20,7 @@ The design canvas is **1728 × 1080**. Gameplay art renders at native size excep
 
 The password note slides in from the right to its original position. It stays visible while the pointer is on the left half of the canvas; moving right slides it offscreen at twice the horizontal travel, and moving left brings it back. The native password field remains active; its masked dots and cursor are drawn on the laptop display beneath the hand and notebook. `assets/password_dot.png` supplies four horizontal 32 × 48 slices that repeat one per character. Clicking the paper or pressing Escape dismisses it; click the painted Password label to reopen. Painted browser controls handle navigation and replay. The intended filename and credential fixtures match the literal art: `the FINAL Assignment v3.pdf`, username `steve098`, password `dQw4w9WgXcQ`.
 
-All files and interactions are fictional. No real authentication, system file picker, uploads, backend, or external navigation occurs. See [the current plan](../../docs/IMPLEMENTATION_HANDOFF.md) for behavior and [the source inventory](../../docs/ART_CATALOG.md) for original paths.
+All files and interactions are fictional. No real authentication, system file picker, uploads, backend, or external navigation occurs. See [the current plan](../docs/IMPLEMENTATION_HANDOFF.md) for behavior and [the source inventory](../docs/ART_CATALOG.md) for original paths.
 
 ## Painted file-picker interaction
 

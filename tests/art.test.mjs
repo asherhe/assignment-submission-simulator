@@ -1,36 +1,36 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { artRevision, artSources, passwordDots } from '../src/art-map.ts';
 import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
-// Protect the source bytes and native placements of installed artwork, including
+// Protect the source bytes and native placements of gameplay artwork, including
 // the updated verification and login exports installed after origin/art@7e112e1.
 const expectedBlobs = {
   'laptop_overlay.png': 'dfd7c6de2b7cb2cf8841f3b3e0b21f2e813d44fb',
-  'assignment_page.png': '21ea75d45409850331c64cb081777f3317501ba6',
-  'default_page.png': '4668036b106b7c888bb7e6bc84b5fcfa43a80b09',
-  'login_page.png': '7600696d2fbf4d3f86c4652763ad628702e422be',
-  'login_page_login.png': 'db79fd2817adc2d4a66e2810b27d3d9d4d3db4db',
-  'login_page_incorrect.png': 'e20d8f8052798cd7122b88e31a77a871d1384f3a',
-  'tab_overlay.png': 'e56b2c60abd672da6d08bbefa1c17203fd095c1f',
+  'layout/assignment_page.png': '21ea75d45409850331c64cb081777f3317501ba6',
+  'layout/default_page.png': '4668036b106b7c888bb7e6bc84b5fcfa43a80b09',
+  'layout/login_page.png': '7600696d2fbf4d3f86c4652763ad628702e422be',
+  'layout/login_page_login.png': 'db79fd2817adc2d4a66e2810b27d3d9d4d3db4db',
+  'layout/login_page_incorrect.png': 'e20d8f8052798cd7122b88e31a77a871d1384f3a',
+  'layout/tab_overlay.png': 'e56b2c60abd672da6d08bbefa1c17203fd095c1f',
   'password_note.png': '6872e6e7c9981516f498f1123bc970d49cdc590c',
   'shocked_man.png': '8835e616adbeb0e173bfb18545402d335f78bda8',
-  'explorer_base.png': '424448e3c06606a4dfd9a8aa0aa86faae44dc1b8',
-  'explorer_list.png': '8ff8d11aab07126fea251ce28220edce3536b30b',
-  'recaptcha_page.png': '2090d1ad6a05984e681127922760a33caeed99e8',
-  'frame.png': 'a29558f3a38e81d45cd24e896e3b2cee7c03f8fe',
-  'grass_1.png': 'f0bae65e714153b9665f7d8278ab58e3b7185099',
-  'grass_2.png': 'cbe3c17e014d143351bcd6a22a2b0960d19585dc',
-  'grass_3.png': 'c081ce349ebe0c39cfe75ad9f2643b32c9cc3150',
-  'grass_4.png': '4c63245d8f4ced2bec864f55c38a27aa6b028460',
-  'grass_5.png': 'c1842b28ef786b28562f7c755fe9d2d9eb5aaba0',
-  'not_grass_1.png': '54bce7f018f0ac8ba7482ee86429ee130cfd8f8a',
-  'not_grass_2.png': '29fd72883f47c9d24ee8e3b024bdb7a1c4118864',
-  'not_grass_3.png': '0be5b5720d353a31dcec0c20c75eb7a4f1a160c4',
-  'not_grass_4.png': 'f6d6d40d8fadd71d3e226718ee83dbb284d701e0',
+  'layout/explorer_base.png': '424448e3c06606a4dfd9a8aa0aa86faae44dc1b8',
+  'layout/explorer_list.png': '8ff8d11aab07126fea251ce28220edce3536b30b',
+  'layout/recaptcha_page.png': '2090d1ad6a05984e681127922760a33caeed99e8',
+  'recaptcha/frame.png': 'a29558f3a38e81d45cd24e896e3b2cee7c03f8fe',
+  'recaptcha/grass_1.png': 'f0bae65e714153b9665f7d8278ab58e3b7185099',
+  'recaptcha/grass_2.png': 'cbe3c17e014d143351bcd6a22a2b0960d19585dc',
+  'recaptcha/grass_3.png': 'c081ce349ebe0c39cfe75ad9f2643b32c9cc3150',
+  'recaptcha/grass_4.png': '4c63245d8f4ced2bec864f55c38a27aa6b028460',
+  'recaptcha/grass_5.png': 'c1842b28ef786b28562f7c755fe9d2d9eb5aaba0',
+  'recaptcha/not_grass_1.png': '54bce7f018f0ac8ba7482ee86429ee130cfd8f8a',
+  'recaptcha/not_grass_2.png': '29fd72883f47c9d24ee8e3b024bdb7a1c4118864',
+  'recaptcha/not_grass_3.png': '0be5b5720d353a31dcec0c20c75eb7a4f1a160c4',
+  'recaptcha/not_grass_4.png': 'f6d6d40d8fadd71d3e226718ee83dbb284d701e0',
 };
 
 function inside([x, y, w, h], [bx, by, bw, bh]) {
@@ -38,12 +38,11 @@ function inside([x, y, w, h], [bx, by, bw, bh]) {
 }
 
 test('supplied PNGs retain exact bytes and match their mapped dimensions', () => {
-  const files = readdirSync(new URL('../src/art/', import.meta.url)).filter(name => name.endsWith('.png')).sort();
-  assert.deepEqual(files, [...Object.keys(expectedBlobs), 'assignment_page_blank.png', 'notification_1.png', 'notification_2.png', 'lock_in.png'].sort());
-  assert.deepEqual(Object.values(artSources).map(source => source.file).sort(), files);
+  assert.deepEqual(Object.values(artSources).map(source => source.file).sort(),
+    [...Object.keys(expectedBlobs), 'layout/assignment_page_blank.png', 'notifs/notif_1.png', 'notifs/notif_2.png', 'lock_in.png'].sort());
   const canvas = [0, 0, size.width, size.height];
   for (const source of Object.values(artSources)) {
-    const png = readFileSync(new URL(`../src/art/${source.file}`, import.meta.url));
+    const png = readFileSync(new URL(`../assets/${source.file}`, import.meta.url));
     const blob = createHash('sha1').update(`blob ${png.length}\0`).update(png).digest('hex');
     if (source.file in expectedBlobs) assert.equal(blob, expectedBlobs[source.file], `${source.file} source bytes changed`);
     assert.equal(png.subarray(1, 4).toString(), 'PNG');
@@ -53,7 +52,7 @@ test('supplied PNGs retain exact bytes and match their mapped dimensions', () =>
       assert.deepEqual(source.bounds.slice(2), [source.width, source.height], `${source.file} placement must be native size`);
     }
     // Only the file list extends past the canvas and is clipped at render time.
-    const scrollable = source.file === 'explorer_list.png';
+    const scrollable = source.file === 'layout/explorer_list.png';
     if (!scrollable) assert.ok(inside(source.bounds, canvas), `${source.file} extends beyond the canvas`);
     assert.equal('crop' in source, false);
   }
@@ -97,12 +96,8 @@ test('the password note stays visible on the left and moves offscreen to the rig
   assert.equal(noteOffsetForPointer(size.width), noteOffscreenX);
 });
 
-test('the new notification PNGs are installed in order and fit inside the browser page', () => {
-  for (const n of [1, 2]) {
-    const installed = readFileSync(new URL(`../src/art/notification_${n}.png`, import.meta.url));
-    const supplied = readFileSync(new URL(`../assets/notifs/notif_${n}.png`, import.meta.url));
-    assert.deepEqual(installed, supplied);
-  }
+test('the supplied notification PNGs are mapped in order and fit inside the browser page', () => {
+  for (const n of [1, 2]) assert.equal(artSources[`notification-${n}`].file, `notifs/notif_${n}.png`);
   const browser = artSources['default-page'].bounds;
   const first = artSources['notification-1'];
   const second = artSources['notification-2'];
@@ -151,7 +146,7 @@ test('painted explorer rows preserve filenames and scroll to the uniquely intend
   assert.ok(scrollLimit > 0);
   const [x, y, w, h] = layout.fileRows.at(-1);
   assert.ok(inside([x, y - scrollLimit, w, h], layout.explorerViewport), 'last painted row must be reachable by scrolling');
-  const list = Object.values(artSources).find(source => source.file === 'explorer_list.png');
+  const list = Object.values(artSources).find(source => source.file === 'layout/explorer_list.png');
   assert.equal(list.bounds[0], 246, 'source list padding must align names and dates with painted headers');
 });
 

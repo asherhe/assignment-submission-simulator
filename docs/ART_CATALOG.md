@@ -34,7 +34,7 @@ Only controls already painted in the images receive hit areas. Do not add custom
 
 The native password input occupies the existing painted field. Upload/progress/final-result content stays inside the existing painted assignment bar. The note opens as its full original overlay, covers the rendered input where they overlap, and dismisses via its paper or Escape without an added Close button. Painted browser tabs, back, and reload provide navigation/replay.
 
-There are no separate receipt, leaderboard, chat, or custom modal-panel PNGs in this snapshot, so the code does not create substitutes. The supplied explorer art is used instead of a code-drawn file dialog. See [the installed asset guide](../src/art/README.md) and [validation log](IMPLEMENTATION_CHECKLIST.md).
+There are no separate receipt, leaderboard, chat, or custom modal-panel PNGs in this snapshot, so the code does not create substitutes. The supplied explorer art is used instead of a code-drawn file dialog. See [the installed asset guide](../assets/README.md) and [validation log](IMPLEMENTATION_CHECKLIST.md).
 
 The Explorer opens over the existing browser view. The unmodified Explorer frame covers the edges of the scrolling list, which is clipped at render time to the painted cutout. A fixed white backing keeps the list readable without making the source PNG opaque. Eight painted rows are accessible over 220 pixels of scroll travel. Clicking a row opens a file; Escape closes the picker. The painted arrows are decorative. No code-drawn selection highlight, arrows, or scrollbar is added.
 
