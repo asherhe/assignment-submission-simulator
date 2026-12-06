@@ -71,6 +71,18 @@ export function noteOffsetForPointer(pointerX: number) {
   return Math.max(0, Math.min(noteOffscreenX, 2 * (pointerX - noteHideStartX)));
 }
 
+const submissionWaves = {
+  title: { period: 2350, wavelength: 420, amplitude: 9 },
+  time: { period: 1850, wavelength: 300, amplitude: 4 },
+};
+
+export type SubmissionTextField = keyof typeof submissionWaves;
+
+export function submissionGlyphOffset(field: SubmissionTextField, x: number, elapsedMs: number) {
+  const { amplitude, wavelength, period } = submissionWaves[field];
+  return amplitude * Math.sin(2 * Math.PI * (x / wavelength - elapsedMs / period));
+}
+
 export function replayButtonOffset(phase: number) {
   return {
     x: 20 * Math.sin(3 * phase),

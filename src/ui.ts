@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { artSlot } from './art-map.ts';
 import { fieldPainter } from './field-display.ts';
-import { replayButtonOffset, size, type Rect, type Slot } from './layout.ts';
+import {
+  replayButtonOffset, size, submissionGlyphOffset,
+  type Rect, type Slot, type SubmissionTextField,
+} from './layout.ts';
 
 export const interfaceTextStyle = {
   fontFamily: '"Comic Neue", system-ui, sans-serif',
@@ -299,6 +302,36 @@ export class UI {
     return node;
   }
 
+  private submissionText(field: SubmissionTextField, x: number, y: number, text: string, style: {
+    fontSize: string; strokeThickness: number; color: string; stroke: string;
+  }) {
+    const line = this.add(this.scene.add.container(x, y));
+    const context = document.createElement('canvas').getContext('2d')!;
+    context.font = `${interfaceTextStyle.fontStyle} ${style.fontSize} ${interfaceTextStyle.fontFamily}`;
+    const lineWidth = Math.ceil(context.measureText(text).width + style.strokeThickness);
+    let prefix = '';
+    const glyphs: { glyph: Phaser.GameObjects.Text; center: number }[] = [];
+    const padding = 8; // Leave room for the glyph's ink to overhang its advance.
+    for (const character of text) {
+      prefix += character;
+      if (character === ' ') continue;
+      // Measure the prefix so spaces and kerning still affect each glyph's horizontal position.
+      const advance = context.measureText(character).width;
+      const left = context.measureText(prefix).width - advance - lineWidth / 2;
+      const center = left + (advance + style.strokeThickness) / 2;
+      const glyph = this.scene.add.text(left - padding, 0, character, {
+        ...interfaceTextStyle, ...style, padding: { left: padding, right: padding },
+      }).setOrigin(0, 0.5);
+      line.add(glyph);
+      glyphs.push({ glyph, center });
+    }
+
+    return (elapsedMs: number) => {
+      // Move each already-rasterized glyph up/down; never rescale or redraw it.
+      for (const { glyph, center } of glyphs) glyph.y = submissionGlyphOffset(field, center, elapsedMs);
+    };
+  }
+
   submission(message: string, late: boolean, replay: () => void) {
     const theme = late
       ? { tint: 0xb5262e, stroke: '#501319', headline: 'aw man :(' }
@@ -306,17 +339,27 @@ export class UI {
     this.add(this.scene.add.rectangle(0, 0, size.width, size.height, theme.tint, 0.48).setOrigin(0));
     const centerX = size.width / 2;
     const centerY = size.height / 2;
-    const style = { ...interfaceTextStyle, color: '#ffffff', stroke: theme.stroke };
-    this.add(this.scene.add.text(centerX, centerY - 84, theme.headline, {
+    const style = { color: '#ffffff', stroke: theme.stroke };
+    const title = this.submissionText('title', centerX, centerY - 84, theme.headline, {
       ...style, fontSize: '144px', strokeThickness: 9,
-    }).setOrigin(0.5));
-    this.add(this.scene.add.text(centerX, centerY + 62, message, {
+    });
+    const time = this.submissionText('time', centerX, centerY + 62, message, {
       ...style, fontSize: '48px', strokeThickness: 5,
-    }).setOrigin(0.5));
+    });
+    let elapsedMs = 0;
+    const animateText = (_time: number, delta: number) => {
+      elapsedMs += delta;
+      title(elapsedMs);
+      time(elapsedMs);
+    };
+    const update = Phaser.Scenes.Events.UPDATE;
+    animateText(0, 0);
+    this.scene.events.on(update, animateText);
+    this.cleanups.push(() => this.scene.events.off(update, animateText));
 
     const button = this.add(this.scene.add.container());
     const label = this.scene.add.text(0, 0, 'again?', {
-      ...style, fontSize: '58px', strokeThickness: 6,
+      ...interfaceTextStyle, ...style, fontSize: '58px', strokeThickness: 6,
     }).setOrigin(0.5);
     button.add(label);
     let hovered = false;
