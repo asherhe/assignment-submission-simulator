@@ -98,10 +98,14 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
         paintedOn: page,
       });
       if (game.run.result) showResult(game.run.result);
+      // An already-complete upload should not ding when this view is reopened.
+      let wasComplete = game.run.uploadedFileId === target.file;
       const tick = (now: number) => {
         const value = game.run.progress(now);
         progress.set(value, value > 0 ? `${Math.floor(value * 100)}%` : '');
         submit.refresh();
+        if (value === 1 && !wasComplete) game.effects.play('upload-complete');
+        wasComplete = value === 1;
       };
       tick(game.now());
       return tick;

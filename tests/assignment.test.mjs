@@ -30,7 +30,7 @@ test('Submit stays grey with no file and through the 99% pause, then enables at 
   const run = new Run();
   run.start(0);
   run.assignmentId = target.assignment;
-  const game = { beat: 'assignment', run, now: () => 0 };
+  const game = { beat: 'assignment', run, now: () => 0, effects: { play() {} } };
   const states = [];
   const fills = [];
   const render = expectedArt => drawView(game, {
@@ -52,6 +52,38 @@ test('Submit stays grey with no file and through the 99% pause, then enables at 
   assert.deepEqual(states, [false, false, false, true]);
 });
 
+test('the bell plays once per upload when the bar first displays 100%', () => {
+  const run = new Run();
+  const cues = [];
+  let label;
+  let now = 0;
+  const game = { beat: 'assignment', run, now: () => now, effects: { play: key => cues.push([key, label]) } };
+  const ui = {
+    image() {},
+    hit: () => ({ refresh() {} }),
+    progress: () => ({ set(_value, text) { label = text; } }),
+  };
+  const rampMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+  const finishMs = rampMs + rules.uploadStallMs;
+  run.selectFile(target.file, now);
+  const tick = drawView(game, ui);
+  tick(finishMs - 1);
+  assert.equal(label, '99%');
+  assert.deepEqual(cues, []);
+  tick(finishMs);
+  tick(finishMs + 1);
+  now = finishMs + 2;
+  drawView(game, ui);
+  assert.deepEqual(cues, [['upload-complete', '100%']]);
+
+  run.selectFile(target.file, now);
+  const tickNextUpload = drawView(game, ui);
+  now += finishMs;
+  run.boost(now); // The click can finish the upload before the next frame.
+  tickNextUpload(now);
+  assert.deepEqual(cues, [['upload-complete', '100%'], ['upload-complete', '100%']]);
+});
+
 for (const late of [false, true]) {
   test(`a valid ${late ? 'late' : 'on-time'} submission shows its frozen in-game clock time`, () => {
     const run = new Run();
@@ -61,7 +93,7 @@ for (const late of [false, true]) {
     let now = 0;
     const screens = [];
     let submit;
-    const game = { beat: 'assignment', run, now: () => now, showSubmission: (message, late) => screens.push({ message, late }) };
+    const game = { beat: 'assignment', run, now: () => now, effects: { play() {} }, showSubmission: (message, late) => screens.push({ message, late }) };
     const ui = {
       image() {},
       progress: () => ({ set() {} }),

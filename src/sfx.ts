@@ -3,12 +3,14 @@ import notificationUrl from '../assets/sfx/discord-notification.mp3?url';
 import reactionUrl from '../assets/sfx/vine-boom.mp3?url';
 import keyUrl from '../assets/sfx/keyboard-clacking.ogg?url';
 import clickUrl from '../assets/sfx/mouse-click.ogg?url';
+import uploadCompleteUrl from '../assets/sfx/upload-finish-ding.wav?url';
 
 const effects = {
   notification: { url: notificationUrl, volume: 0.45, start: 0.12, duration: 0.30 },
   reaction: { url: reactionUrl, volume: 0.55, start: 0.075, duration: 1.1 },
   key: { url: keyUrl, volume: 0.35, start: 0.12, duration: 0.13 },
   click: { url: clickUrl, volume: 0.4, start: 0.18, duration: 0.34 },
+  'upload-complete': { url: uploadCompleteUrl, volume: 0.55, start: 0, duration: 0.61 },
 };
 
 export type Effect = keyof typeof effects;
