@@ -297,6 +297,7 @@ export class UI {
   after(ms: number, action: () => void) {
     const timer = this.scene.time.delayedCall(ms, () => { if (this.alive) action(); });
     this.cleanups.push(() => timer.remove(false));
+    return timer;
   }
 
   tween(config: Phaser.Types.Tweens.TweenBuilderConfig) {

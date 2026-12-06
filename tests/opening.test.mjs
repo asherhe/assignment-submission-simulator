@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { artSlot } from '../src/art-map.ts';
 import { layout } from '../src/layout.ts';
+import { clock24 } from '../src/run.ts';
 import { drawView } from '../src/views.ts';
 
 test('opening notifications slide in from offscreen and stack before the reaction and login', () => {
@@ -10,7 +11,12 @@ test('opening notifications slide in from offscreen and stack before the reactio
   const tweens = [];
   const pending = [];
   const cues = [];
-  const game = { beat: 'title', go: beat => transitions.push(beat), effects: { play: key => cues.push(key) } };
+  const clock = [];
+  const game = {
+    beat: 'title', go: beat => transitions.push(beat),
+    effects: { play: key => cues.push(key) },
+    showClock: elapsed => clock.push(clock24(elapsed)),
+  };
   const ui = {
     image: ({ asset, bounds: [x, y] }, fit) => {
       images.push(fit ? [asset, fit] : asset);
@@ -21,7 +27,11 @@ test('opening notifications slide in from offscreen and stack before the reactio
       };
     },
     tween: config => tweens.push(config),
-    after: (ms, callback) => pending.push({ ms, callback }),
+    after(ms, callback) {
+      const timer = { ms, callback, remaining: ms, getRemaining() { return this.remaining; } };
+      pending.push(timer);
+      return timer;
+    },
   };
   const next = () => pending.shift().callback();
 
@@ -30,11 +40,16 @@ test('opening notifications slide in from offscreen and stack before the reactio
   assert.deepEqual(pending, []); // Title waits for input, not a timer.
 
   game.beat = 'intro';
-  drawView(game, ui);
+  const tickIntro = drawView(game, ui);
   assert.deepEqual(images, ['default-page', 'browser-frame']);
   assert.equal(pending.length, 3);
   const [first, second, reaction] = pending.map(({ ms }) => ms);
   assert.ok(0 < first && first < second && second < reaction);
+  const reactionTimer = pending[2];
+  tickIntro(0);
+  reactionTimer.remaining -= second;
+  tickIntro(0); // The cutscene timer, not the gameplay clock, controls the preview.
+  assert.deepEqual(clock, ['23:59:24', '23:59:26']);
   assert.deepEqual(cues, []);
   const [, upperY] = artSlot('notification-1').bounds;
   const [leftX, bottomY, , height] = artSlot('notification-2').bounds;
@@ -73,11 +88,11 @@ test('opening notifications slide in from offscreen and stack before the reactio
   assert.deepEqual(transitions, ['reaction']);
 
   game.beat = 'reaction';
-  drawView(game, ui);
+  assert.equal(drawView(game, ui), undefined); // No preview when the laptop is offscreen.
   assert.deepEqual(images.at(-1), ['intro-reaction', 'cover']);
   assert.deepEqual(cues, ['notification', 'notification', 'reaction']);
   assert.equal(pending.length, 1);
-  assert.ok(pending[0].ms > 0);
+  assert.equal(pending[0].ms, 1_800);
   next();
   assert.deepEqual(transitions, ['reaction', 'login']);
 });

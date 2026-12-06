@@ -7,6 +7,8 @@ import type { UI } from './ui.ts';
 
 export type Beat = 'title' | 'intro' | 'reaction' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
 
+const reactionDurationMs = 1_800;
+
 function browser(game: Laptop, ui: UI) {
   ui.image(artSlot('browser-frame'));
   ui.hit(layout.browserBack, () => game.browserBack());
@@ -60,13 +62,14 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
         if (first) ui.tween({ targets: first, y: upper.bounds[1], duration: 240, ease: 'Quart.Out' });
         game.effects.play('notification');
       });
-      ui.after(4000, () => game.go('reaction'));
-      return;
+      const untilReaction = ui.after(4_000, () => game.go('reaction'));
+      // Count toward 23:59:30 using the cutscene timer, without starting the run.
+      return () => game.showClock(-(untilReaction.getRemaining() + reactionDurationMs));
     }
     case 'reaction':
       ui.image(artSlot('intro-reaction'), 'cover');
       game.effects.play('reaction');
-      ui.after(1_800, () => game.go('login'));
+      ui.after(reactionDurationMs, () => game.go('login'));
       return;
     case 'default':
       ui.image(artSlot('default-page'));

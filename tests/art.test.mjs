@@ -66,6 +66,11 @@ test('the title and laptop art match the fixed canvas and the reaction targets t
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
 });
 
+test('the clock is inset from the top-right corner of the painted browser', () => {
+  const [left, top, width] = artSources['browser-frame'].bounds;
+  assert.deepEqual(layout.clock, { x: left + width - 24, y: top + 24 });
+});
+
 test('the password note stays visible on the left and moves offscreen to the right', () => {
   assert.equal(noteOffsetForPointer(0), 0);
   assert.equal(noteOffsetForPointer(size.width / 2), 0);

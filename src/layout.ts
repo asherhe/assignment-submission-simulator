@@ -32,7 +32,10 @@ export function isInExplorerPane(x: number, y: number) {
 }
 
 // Positions use the same fixed coordinate system as the painted controls.
+const [screenX, screenY, screenWidth] = screen;
 export const layout = {
+  // Inset past the irregular bezel, to the right of the painted tabs.
+  clock: { x: screenX + screenWidth - 24, y: screenY + 24 },
   // Just inside the opaque bezel, past the right edge of the visible monitor.
   notificationEntryX: 1425,
   password: [849, 609, 306, 47] as Rect,

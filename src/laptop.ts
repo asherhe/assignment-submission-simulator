@@ -46,12 +46,12 @@ export class Laptop extends Phaser.Scene {
     ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
-    this.clockText = this.add.text(size.width - 24, size.height - 18, '', {
+    this.clockText = this.add.text(layout.clock.x, layout.clock.y, '', {
       ...interfaceTextStyle,
       fontSize: '34px',
       color: '#000000',
       align: 'right',
-    }).setOrigin(1, 1).setVisible(false);
+    }).setOrigin(1, 0).setVisible(false);
     this.overlayRoot.add(this.clockText);
 
     const isGameInput = (target: EventTarget | null) =>
@@ -111,9 +111,13 @@ export class Laptop extends Phaser.Scene {
   update() {
     const now = this.now();
     this.tick?.(now);
-    const active = this.run.startedAt !== null;
-    this.clockText.setVisible(active);
-    if (active) this.clockText.setText(clock24(this.run.elapsed(now)));
+    if (this.beat === 'intro') return; // The intro view uses the cutscene clock.
+    if (this.run.startedAt !== null) this.showClock(this.run.elapsed(now));
+    else this.clockText.setVisible(false);
+  }
+
+  showClock(elapsedMs: number) {
+    this.clockText.setText(clock24(elapsedMs)).setVisible(true);
   }
 
   private clearView() {
