@@ -46,7 +46,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
     case 'login': {
       ui.image(artSlot('portal-login'));
       browser(game, ui);
-      const field = ui.field(layout.password, { label: 'Painted password field', type: 'password', maxLength: 64, enter: value => game.confirmPassword(value, field) });
+      const field = ui.field(layout.password, { label: 'Painted password field', type: 'text', maxLength: 64, enter: value => game.confirmPassword(value, field) });
       ui.hit(layout.login, () => game.confirmPassword(field.value, field));
       ui.hit(layout.passwordLabel, () => game.openNote());
       return;

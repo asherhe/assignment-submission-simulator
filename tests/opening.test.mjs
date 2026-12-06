@@ -44,3 +44,19 @@ test('opening cutscene shows both notifications before the reaction and login', 
   next();
   assert.deepEqual(transitions, ['reaction', 'login']);
 });
+
+test('login displays and submits the actual typed password text', () => {
+  const field = { value: 'example!' };
+  const attempts = [];
+  let options;
+  const hits = [];
+  drawView({ beat: 'login', confirmPassword: (value, input) => attempts.push([value, input]) }, {
+    image() {},
+    hit: (_bounds, action) => hits.push(action),
+    field: (_bounds, config) => { options = config; return field; },
+  });
+  assert.equal(options.type, 'text');
+  options.enter(field.value);
+  hits.at(-2)();
+  assert.deepEqual(attempts, [[field.value, field], [field.value, field]]);
+});

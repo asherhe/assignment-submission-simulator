@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { artRevision, artSources } from '../src/art-map.ts';
-import { layout, size } from '../src/layout.ts';
+import { layout, noteClearX, noteOffscreenX, noteOffsetForPointer, size } from '../src/layout.ts';
 import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 
 // Immutable origin/art@7e112e1 PNG blobs define the presentation. Tests protect
@@ -67,6 +67,14 @@ test('the title and laptop art match the fixed canvas and the reaction targets t
   assert.deepEqual(artSources['intro-reaction'].bounds, canvas);
 });
 
+test('the hand moves right at twice the mouse travel toward the password field', () => {
+  assert.equal(noteOffsetForPointer(size.width), 0);
+  assert.equal(noteOffsetForPointer(0), noteOffscreenX);
+  assert.equal(noteOffsetForPointer(1050) - noteOffsetForPointer(1100), 100);
+  const passwordRight = layout.password[0] + layout.password[2];
+  assert.ok(noteOffsetForPointer(passwordRight) >= noteClearX);
+});
+
 test('both painted notifications fit inside the browser page', () => {
   const browser = artSources['default-page'].bounds;
   const first = artSources['notification-1'];
@@ -95,8 +103,7 @@ test('invisible interaction bounds follow painted fields, buttons, browser contr
   for (const tab of layout.tabs) assert.ok(inside(tab, [246, 140, 970, 80]));
   assert.equal(layout.photoTiles.length, 9);
   layout.photoTiles.forEach((bounds, index) => assert.deepEqual(bounds, [640 + (index % 3) * 500, 425 + Math.floor(index / 3) * 500, 500, 500]));
-  assert.ok(inside(layout.noteDismiss, layout.noteHover));
-  assert.ok(inside(layout.noteHover, [0, 0, size.width, size.height]));
+  assert.ok(inside(layout.noteDismiss, [0, 0, size.width, size.height]));
 });
 
 

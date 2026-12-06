@@ -11,7 +11,6 @@ export const layout = {
   login: [936, 680, 236, 63] as Rect,
   passwordLabel: [570, 610, 230, 55] as Rect,
   noteDismiss: [1110, 450, 320, 395] as Rect,
-  noteHover: [1040, 375, 475, 555] as Rect,
   choose: [506, 483, 286, 90] as Rect,
   submit: [1054, 696, 234, 61] as Rect,
   progress: [480, 614, 660, 34] as Rect,
@@ -26,3 +25,13 @@ export const layout = {
   fileContentHeight: 490,
   fileRows: [12, 73, 129, 190, 253, 311, 371, 431].map(y => [441, 462 + y, 900, 50] as Rect),
 };
+
+// Leftmost painted pixel of the hand/note overlay, in canvas coordinates.
+const noteLeft = 1002;
+export const noteOffscreenX = size.width - noteLeft;
+export const noteClearX = layout.login[0] + layout.login[2] + 8 - noteLeft;
+const noteAnchorX = layout.password[0] + layout.password[2] + noteClearX / 2 + 12;
+
+export function noteOffsetForPointer(pointerX: number) {
+  return Math.max(0, Math.min(noteOffscreenX, 2 * (noteAnchorX - pointerX)));
+}

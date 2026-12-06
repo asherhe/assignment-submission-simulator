@@ -122,7 +122,9 @@ export class UI {
       event.preventDefault();
       if (interactive()) options.enter(node.value);
     };
+    const edited = () => node.removeAttribute('aria-invalid');
     node.addEventListener('keydown', key);
+    node.addEventListener('input', edited);
     document.body.append(node);
     this.fields.push(node);
     this.controls.push({ field: node, enabled: interactive, focus: () => {} });
@@ -138,6 +140,7 @@ export class UI {
       window.removeEventListener('scroll', place, true);
       this.scene.scale.off('resize', place);
       node.removeEventListener('keydown', key);
+      node.removeEventListener('input', edited);
       node.remove();
     });
     return node;

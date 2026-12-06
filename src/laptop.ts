@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
 import { account, files, target, verificationPhotos } from './fixtures.ts';
-import { layout, size } from './layout.ts';
+import { layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
 import { Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
 import { Focus, UI } from './ui.ts';
@@ -25,7 +25,8 @@ export class Laptop extends Phaser.Scene {
   private view?: UI;
   private listView?: UI;
   private noteView?: UI;
-  private noteClosing = false;
+  private noteMotion: 'entering' | 'tracking' | 'closing' = 'tracking';
+  private notePointerX?: number;
   private tick?: (now: number) => void;
   private listScroll = 0;
   private photoScrollX = 0;
@@ -46,7 +47,9 @@ export class Laptop extends Phaser.Scene {
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note. Arrow keys scroll the file list.');
-    this.focus = new Focus(canvas, () => this.noteView?.controls ?? [...(this.view?.controls ?? []), ...(this.listView?.controls ?? [])]);
+    this.focus = new Focus(canvas, () => [
+      ...(this.view?.controls ?? []), ...(this.listView?.controls ?? []), ...(this.noteView?.controls ?? []),
+    ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
 
@@ -62,10 +65,12 @@ export class Laptop extends Phaser.Scene {
         return;
       }
       if (this.focus.key(event)) return;
+      if (event.key === 'Escape' && this.noteOpen && !event.repeat) {
+        event.preventDefault(); this.closeNote(); return;
+      }
       if (event.target !== canvas || event.repeat) return;
       if (event.key === 'Escape') {
-        if (this.noteOpen) this.closeNote();
-        else if (this.beat === 'downloads') this.go('assignment');
+        if (this.beat === 'downloads') this.go('assignment');
         else if (this.beat === 'verification') this.go('login');
         else return;
         event.preventDefault();
@@ -91,14 +96,14 @@ export class Laptop extends Phaser.Scene {
     window.addEventListener('click', click, true);
     window.addEventListener('focusin', outside);
     this.input.on('wheel', wheel);
-    this.input.on('pointermove', this.hoverNote, this);
+    window.addEventListener('pointermove', this.trackNote);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', key);
       window.removeEventListener('click', click, true);
       this.effects.destroy();
       window.removeEventListener('focusin', outside);
       this.input.off('wheel', wheel);
-      this.input.off('pointermove', this.hoverNote, this);
+      window.removeEventListener('pointermove', this.trackNote);
       this.clearView();
       this.frame.destroy();
       canvas.parentElement?.classList.remove('show-title');
@@ -111,7 +116,7 @@ export class Laptop extends Phaser.Scene {
   private clearView() {
     this.focus.clear();
     this.tick = undefined;
-    this.noteClosing = false;
+    this.notePointerX = undefined;
     this.noteView?.destroy(); this.noteView = undefined;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
@@ -125,13 +130,14 @@ export class Laptop extends Phaser.Scene {
     this.game.canvas.parentElement?.classList.toggle('show-title', beat === 'title');
     this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction');
     const root = this.add.container(); this.pageRoot.add(root);
-    this.view = new UI(this, root, () => !this.noteOpen, () => this.focus.pointer());
+    this.view = new UI(this, root, () => true, () => this.focus.pointer());
     this.tick = drawView(this, this.view) ?? undefined;
     if (beat === 'login') this.run.start(this.now());
     if (beat === 'downloads') this.drawFiles();
     if (beat === 'verification') this.drawPhotos();
-    this.game.canvas.focus({ preventScroll: true });
-    if (beat === 'login' && !this.noteSeen) { this.noteSeen = true; this.openNote(); }
+    if (beat !== 'login') this.game.canvas.focus({ preventScroll: true });
+    else if (!this.noteSeen) { this.noteSeen = true; this.openNote(); }
+    else this.focusPassword();
   }
 
   browserBack() {
@@ -143,9 +149,15 @@ export class Laptop extends Phaser.Scene {
 
   openAssignment() { this.go(this.authenticated ? 'assignment' : 'login'); }
 
+  private focusPassword() {
+    this.view?.fields[0]?.focus({ preventScroll: true });
+  }
+
   confirmPassword(value: string, field: HTMLInputElement) {
     if (value !== account.password) {
-      field.setAttribute('aria-invalid', 'true'); field.focus(); field.select(); return;
+      field.setAttribute('aria-invalid', 'true');
+      this.focusPassword();
+      return;
     }
     this.verificationCleared.clear();
     this.go('verification');
@@ -160,35 +172,45 @@ export class Laptop extends Phaser.Scene {
 
   openNote() {
     if (this.beat !== 'login' || this.noteOpen) return;
-    this.focus.pointer();
-    for (const input of this.view?.fields ?? []) input.hidden = true;
-    const root = this.add.container(size.width, 0); this.overlayRoot.add(root);
-    const ui = new UI(this, root, () => this.noteOpen && !this.noteClosing, () => this.focus.pointer());
+    this.focusPassword();
+    const root = this.add.container(noteOffscreenX, 0); this.overlayRoot.add(root);
+    const ui = new UI(this, root, () => this.noteOpen && this.noteMotion !== 'closing', () => this.focus.pointer());
     this.noteView = ui;
+    this.notePointerX = undefined;
+    this.noteMotion = 'entering';
     ui.image(artSlot('password-note'));
     ui.hit(layout.noteDismiss, () => this.closeNote());
-    ui.tween({ targets: root, x: 0, duration: 450, ease: 'Cubic.Out' });
+    ui.tween({ targets: root, x: 0, duration: 450, ease: 'Cubic.Out', onComplete: () => {
+      this.noteMotion = 'tracking';
+      this.moveNote();
+    } });
   }
 
-  private hoverNote(pointer: Phaser.Input.Pointer) {
+  private trackNote = (event: PointerEvent) => {
+    if (!this.noteOpen || this.noteMotion === 'closing' || event.pointerType !== 'mouse' || event.buttons) return;
+    const viewport = this.game.canvas.getBoundingClientRect();
+    if (!viewport.width || event.clientX < viewport.left || event.clientX > viewport.right ||
+        event.clientY < viewport.top || event.clientY > viewport.bottom) return;
+    this.notePointerX = (event.clientX - viewport.left) * size.width / viewport.width;
+    this.moveNote();
+  };
+
+  private moveNote() {
     const note = this.noteView;
-    if (!note || this.noteClosing || pointer.wasTouch || pointer.isDown) return;
-    const [x, y, w, h] = layout.noteHover;
-    const localX = pointer.x - note.root.x;
-    if (localX >= x && localX <= x + w && pointer.y >= y && pointer.y <= y + h) this.closeNote();
+    if (!note || this.noteMotion !== 'tracking' || this.notePointerX === undefined) return;
+    note.root.x = noteOffsetForPointer(this.notePointerX);
   }
 
   private closeNote() {
     const note = this.noteView;
-    if (!note || this.noteClosing) return;
-    this.noteClosing = true;
-    this.focus.pointer();
+    if (!note || this.noteMotion === 'closing') return;
+    this.noteMotion = 'closing';
+    this.focusPassword();
     this.tweens.killTweensOf(note.root);
-    note.tween({ targets: note.root, x: size.width, duration: 350, ease: 'Quad.In', onComplete: () => {
+    note.tween({ targets: note.root, x: noteOffscreenX, duration: 350, ease: 'Quad.In', onComplete: () => {
       if (this.noteView !== note) return;
+      this.focus.clear();
       note.destroy(); this.noteView = undefined;
-      this.noteClosing = false;
-      for (const input of this.view?.fields ?? []) input.hidden = false;
     } });
   }
 
