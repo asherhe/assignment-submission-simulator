@@ -9,7 +9,7 @@ function assignmentArt(run) {
   const layers = [];
   drawView({ beat: 'assignment', run, now: () => 0 }, {
     image: ({ asset }) => layers.push(asset),
-    hit() {},
+    hit: () => ({ refresh() {} }),
     progress: () => ({ set() {} }),
   });
   return layers[0];
@@ -26,6 +26,32 @@ test('the assignment page shows the filename only after the correct file is sele
   assert.equal(assignmentArt(run), 'portal-assignment-blank');
 });
 
+test('Submit stays grey with no file and through the 99% pause, then enables at 100%', () => {
+  const run = new Run();
+  run.start(0);
+  run.assignmentId = target.assignment;
+  const game = { beat: 'assignment', run, now: () => 0 };
+  const states = [];
+  const fills = [];
+  const render = expectedArt => drawView(game, {
+    image: slot => slot,
+    progress: () => ({ set: value => fills.push(value) }),
+    hit(bounds, _action, config) {
+      if (bounds !== layout.submit) return;
+      assert.equal(config.paintedOn.asset, expectedArt);
+      return { refresh: () => states.push(config.enabled()) };
+    },
+  });
+  render('portal-assignment-blank');
+  run.selectFile(target.file, 0);
+  const tick = render('portal-assignment');
+  const pauseAt = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+  tick(pauseAt + rules.uploadStallMs - 1);
+  tick(pauseAt + rules.uploadStallMs);
+  assert.deepEqual(fills, [0, 0, 0.99, 1]);
+  assert.deepEqual(states, [false, false, false, true]);
+});
+
 for (const late of [false, true]) {
   test(`a valid ${late ? 'late' : 'on-time'} submission shows its frozen in-game clock time`, () => {
     const run = new Run();
@@ -39,7 +65,11 @@ for (const late of [false, true]) {
     const ui = {
       image() {},
       progress: () => ({ set() {} }),
-      hit(bounds, action) { if (bounds === layout.submit) submit = action; },
+      hit(bounds, action) {
+        if (bounds !== layout.submit) return;
+        submit = action;
+        return { refresh() {} };
+      },
     };
     const tick = drawView(game, ui);
     submit();

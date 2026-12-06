@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { layout } from '../src/layout.ts';
 import { drawView } from '../src/views.ts';
 
 test('opening cutscene shows both notifications before the reaction and login', () => {
@@ -45,18 +46,42 @@ test('opening cutscene shows both notifications before the reaction and login', 
   assert.deepEqual(transitions, ['reaction', 'login']);
 });
 
-test('login displays and submits the actual typed password text', () => {
-  const field = { value: 'example!' };
+test('Login is grey and inactive only while the password field is empty', () => {
+  const page = { asset: 'portal-login' };
+  const field = { value: '' };
   const attempts = [];
+  const enabledStates = [];
   let options;
-  const hits = [];
+  let login;
   drawView({ beat: 'login', confirmPassword: (value, input) => attempts.push([value, input]) }, {
-    image() {},
-    hit: (_bounds, action) => hits.push(action),
+    image: slot => slot.asset === page.asset ? page : undefined,
+    hit(bounds, action, config) {
+      if (bounds !== layout.login) return;
+      assert.equal(config.paintedOn, page);
+      return (login = {
+        activate: () => { if (config.enabled()) action(); },
+        refresh: () => enabledStates.push(config.enabled()),
+      });
+    },
     field: (_bounds, config) => { options = config; return field; },
   });
   assert.equal(options.type, 'text');
-  options.enter(field.value);
-  hits.at(-2)();
-  assert.deepEqual(attempts, [[field.value, field], [field.value, field]]);
+  assert.deepEqual(enabledStates, [false]);
+  options.enter();
+  login.activate();
+  assert.deepEqual(attempts, []);
+
+  field.value = 'example!';
+  options.input();
+  options.enter();
+  login.activate();
+  assert.deepEqual(enabledStates, [false, true]);
+  assert.deepEqual(attempts, [['example!', field], ['example!', field]]);
+
+  field.value = '';
+  options.input();
+  options.enter();
+  login.activate();
+  assert.deepEqual(enabledStates, [false, true, false]);
+  assert.equal(attempts.length, 2);
 });

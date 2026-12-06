@@ -44,10 +44,18 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       browser(game, ui);
       return;
     case 'login': {
-      ui.image(artSlot('portal-login'));
+      const page = ui.image(artSlot('portal-login'));
       browser(game, ui);
-      const field = ui.field(layout.password, { label: 'Painted password field', type: 'text', maxLength: 64, enter: value => game.confirmPassword(value, field) });
-      ui.hit(layout.login, () => game.confirmPassword(field.value, field));
+      const field = ui.field(layout.password, {
+        label: 'Painted password field', type: 'text', maxLength: 64,
+        enter: () => login.activate?.(),
+        input: () => login.refresh(),
+      });
+      const login = ui.hit(layout.login, () => game.confirmPassword(field.value, field), {
+        enabled: () => field.value.length > 0,
+        paintedOn: page,
+      });
+      login.refresh();
       ui.hit(layout.passwordLabel, () => game.openNote());
       return;
     }
@@ -71,7 +79,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       ui.hit(layout.explorerBack, () => game.go('assignment'));
       return;
     case 'assignment': {
-      ui.image(artSlot(game.run.selectedFileId === target.file ? 'portal-assignment' : 'portal-assignment-blank'));
+      const page = ui.image(artSlot(game.run.selectedFileId === target.file ? 'portal-assignment' : 'portal-assignment-blank'));
       browser(game, ui);
       const progress = ui.progress(layout.progress);
       ui.hit(layout.choose, () => game.go('downloads'), { enabled: () => !game.run.result });
@@ -79,14 +87,21 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       const showResult = ({ late, elapsedMs }: Result) => {
         game.showSubmission(`you submitted${late ? ' late' : ''} on ${clock24(elapsedMs)}`);
       };
-      ui.hit(layout.submit, () => {
+      const submit = ui.hit(layout.submit, () => {
         const result = game.run.submit(game.now());
-        if (result) showResult(result);
-      }, { enabled: () => !game.run.result && game.run.uploadedFileId === target.file });
+        if (result) {
+          submit.refresh();
+          showResult(result);
+        }
+      }, {
+        enabled: () => !game.run.result && game.run.uploadedFileId === target.file,
+        paintedOn: page,
+      });
       if (game.run.result) showResult(game.run.result);
       const tick = (now: number) => {
         const value = game.run.progress(now);
         progress.set(value, value > 0 ? `${Math.floor(value * 100)}%` : '');
+        submit.refresh();
       };
       tick(game.now());
       return tick;

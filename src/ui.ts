@@ -76,13 +76,50 @@ export class UI {
     return this.add(image);
   }
 
-  hit(bounds: Rect, action: () => void, options: { enabled?: () => boolean } = {}): Control {
+  private greyButtonTexture(page: Phaser.GameObjects.Image, source: string, [x, y, w, h]: Rect) {
+    const textures = this.scene.textures;
+    const key = `${source}:grey:${x},${y},${w},${h}`;
+    if (textures.exists(key)) return key;
+    const art = textures.get(source).getSourceImage();
+    if (!(art instanceof HTMLImageElement)) return source;
+    const texture = textures.createCanvas(key, art.naturalWidth, art.naturalHeight);
+    if (!texture) return source;
+    const context = texture.context;
+    // Replace the painted pixels rather than drawing over them; keep their original alpha and lettering.
+    context.drawImage(art, 0, 0);
+    const left = x - page.x;
+    const top = y - page.y;
+    const patch = context.getImageData(left, top, w, h);
+    for (let i = 0; i < patch.data.length; i += 4) {
+      const grey = 0.2126 * patch.data[i] + 0.7152 * patch.data[i + 1] + 0.0722 * patch.data[i + 2];
+      patch.data[i] = patch.data[i + 1] = patch.data[i + 2] = grey;
+    }
+    context.putImageData(patch, left, top);
+    texture.refresh();
+    return key;
+  }
+
+  hit(bounds: Rect, action: () => void, options: { enabled?: () => boolean; paintedOn?: Phaser.GameObjects.Image } = {}): Control & { refresh: () => void } {
     const [x, y, w, h] = bounds;
     const interactive = () => this.alive && this.canInteract() && (options.enabled?.() ?? true);
     const activate = () => { if (interactive()) action(); };
-    const control: Control = { enabled: interactive, focus: () => {}, activate };
     const zone = this.add(this.scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true }));
     let pressed: number | null = null;
+    let wasEnabled = true;
+    const page = options.paintedOn;
+    const source = page?.texture.key;
+    const refresh = () => {
+      const enabled = interactive();
+      if (enabled === wasEnabled) return;
+      wasEnabled = enabled;
+      if (enabled) zone.setInteractive();
+      else {
+        pressed = null;
+        zone.disableInteractive(true);
+      }
+      if (page && source) page.setTexture(enabled ? source : this.greyButtonTexture(page, source, bounds));
+    };
+    const control = { enabled: interactive, focus: (_value: boolean) => {}, activate, refresh };
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (interactive()) pressed = pointer.id; });
     zone.on('pointerout', () => { pressed = null; });
     zone.on('pointerupoutside', () => { pressed = null; });
@@ -113,7 +150,7 @@ export class UI {
     return (value: boolean) => { selected = value; redraw(); };
   }
 
-  field(bounds: Rect, options: { label: string; type?: string; maxLength: number; enter: (value: string) => void }) {
+  field(bounds: Rect, options: { label: string; type?: string; maxLength: number; enter: (value: string) => void; input?: () => void }) {
     const node = document.createElement('input');
     node.className = 'game-input';
     node.type = options.type ?? 'text';
@@ -140,7 +177,10 @@ export class UI {
       event.preventDefault();
       if (interactive()) options.enter(node.value);
     };
-    const edited = () => node.removeAttribute('aria-invalid');
+    const edited = () => {
+      node.removeAttribute('aria-invalid');
+      options.input?.();
+    };
     node.addEventListener('keydown', key);
     node.addEventListener('input', edited);
     document.body.append(node);
