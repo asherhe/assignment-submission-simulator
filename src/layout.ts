@@ -44,3 +44,10 @@ const noteHideStartX = size.width / 2;
 export function noteOffsetForPointer(pointerX: number) {
   return Math.max(0, Math.min(noteOffscreenX, 2 * (pointerX - noteHideStartX)));
 }
+
+export function replayButtonOffset(phase: number) {
+  return {
+    x: 20 * Math.sin(3 * phase),
+    y: 5 * Math.sin(4 * phase + Math.PI / 4),
+  };
+}

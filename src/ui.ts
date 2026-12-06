@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { size, type Rect } from './layout.ts';
+import { replayButtonOffset, size, type Rect } from './layout.ts';
 
 export type Control = {
   enabled: () => boolean;
@@ -99,11 +99,17 @@ export class UI {
     return key;
   }
 
-  hit(bounds: Rect, action: () => void, options: { enabled?: () => boolean; paintedOn?: Phaser.GameObjects.Image } = {}): Control & { refresh: () => void } {
+  hit(bounds: Rect, action: () => void, options: {
+    enabled?: () => boolean;
+    paintedOn?: Phaser.GameObjects.Image;
+    parent?: Phaser.GameObjects.Container;
+    hover?: (over: boolean) => void;
+  } = {}): Control & { refresh: () => void } {
     const [x, y, w, h] = bounds;
     const interactive = () => this.alive && this.canInteract() && (options.enabled?.() ?? true);
     const activate = () => { if (interactive()) action(); };
-    const zone = this.add(this.scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true }));
+    const zone = this.scene.add.zone(x, y, w, h).setOrigin(0).setInteractive({ useHandCursor: true });
+    (options.parent ?? this.root).add(zone);
     let pressed: number | null = null;
     let wasEnabled = true;
     const page = options.paintedOn;
@@ -121,7 +127,13 @@ export class UI {
     };
     const control = { enabled: interactive, focus: (_value: boolean) => {}, activate, refresh };
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => { if (interactive()) pressed = pointer.id; });
-    zone.on('pointerout', () => { pressed = null; });
+    zone.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.wasTouch && interactive()) options.hover?.(true);
+    });
+    zone.on('pointerout', (pointer: Phaser.Input.Pointer) => {
+      pressed = null;
+      if (!pointer.wasTouch) options.hover?.(false);
+    });
     zone.on('pointerupoutside', () => { pressed = null; });
     zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       const wasPressed = pointer.id === pressed;
@@ -204,7 +216,7 @@ export class UI {
     return node;
   }
 
-  submission(message: string, late: boolean) {
+  submission(message: string, late: boolean, replay: () => void) {
     const theme = late
       ? { tint: 0xb5262e, stroke: '#501319', headline: 'aw man :(' }
       : { tint: 0x198c3f, stroke: '#10351d', headline: 'yippee!' };
@@ -218,6 +230,33 @@ export class UI {
     this.add(this.scene.add.text(centerX, centerY + 62, message, {
       ...style, fontSize: '48px', strokeThickness: 5,
     }).setOrigin(0.5));
+
+    const button = this.add(this.scene.add.container());
+    const label = this.scene.add.text(0, 0, 'again?', {
+      ...style, fontSize: '58px', fontStyle: 'bold', strokeThickness: 6,
+    }).setOrigin(0.5);
+    button.add(label);
+    let hovered = false;
+    let focused = false;
+    const updateLabel = () => label.setText(hovered || focused ? '>again?<' : 'again?');
+    const control = this.hit([-160, -44, 320, 88], replay, {
+      parent: button,
+      hover: over => { hovered = over; updateLabel(); },
+    });
+    control.focus = value => { focused = value; updateLabel(); };
+
+    // Poll while the button moves so hover also works with a stationary mouse.
+    const input = this.scene.input;
+    const pollRate = input.pollRate;
+    input.setPollAlways();
+    this.cleanups.push(() => input.setPollRate(pollRate));
+    const motion = { phase: 0 };
+    const place = () => {
+      const { x, y } = replayButtonOffset(motion.phase);
+      button.setPosition(centerX + x, centerY + 185 + y);
+    };
+    place();
+    this.tween({ targets: motion, phase: Math.PI * 2, duration: 7600, repeat: -1, ease: 'Linear', onUpdate: place });
   }
 
   progress([x, y, w, h]: Rect) {

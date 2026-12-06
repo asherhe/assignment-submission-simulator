@@ -47,7 +47,7 @@ export class Laptop extends Phaser.Scene {
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
     canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note. Arrow keys scroll the file list.');
-    this.focus = new Focus(canvas, () => [
+    this.focus = new Focus(canvas, () => this.submissionView?.controls ?? [
       ...(this.view?.controls ?? []), ...(this.listView?.controls ?? []), ...(this.noteView?.controls ?? []),
     ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
@@ -161,8 +161,9 @@ export class Laptop extends Phaser.Scene {
   showSubmission(message: string, late: boolean) {
     if (this.submissionView) return;
     const root = this.add.container(); this.overlayRoot.add(root);
-    this.submissionView = new UI(this, root, () => false, () => {});
-    this.submissionView.submission(message, late);
+    this.focus.clear();
+    this.submissionView = new UI(this, root, () => true, () => this.focus.pointer());
+    this.submissionView.submission(message, late, () => this.replay(true));
   }
 
   private focusPassword() {
@@ -267,9 +268,9 @@ export class Laptop extends Phaser.Scene {
     this.go('assignment');
   }
 
-  replay() {
+  replay(startImmediately = false) {
     this.run = new Run(); this.authenticated = false;
     this.noteSeen = false;
-    this.go('title', true);
+    this.go(startImmediately ? 'intro' : 'title', true);
   }
 }
