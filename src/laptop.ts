@@ -4,11 +4,13 @@ import { artSlot } from './art-map.ts';
 import { account, files, target, verificationPhotos } from './fixtures.ts';
 import { layout, size } from './layout.ts';
 import { Run } from './run.ts';
+import { Effects, loadEffects } from './sfx.ts';
 import { Focus, UI } from './ui.ts';
 import { drawView, type Beat } from './views.ts';
 
 export class Laptop extends Phaser.Scene {
   run = new Run();
+  readonly effects = new Effects(this);
   beat: Beat = 'title';
   authenticated = false;
   verificationCleared = new Set<number>();
@@ -29,7 +31,7 @@ export class Laptop extends Phaser.Scene {
 
   get noteOpen() { return !!this.noteView; }
   now() { return Math.floor(performance.now()); }
-  preload() { loadArt(this); }
+  preload() { loadArt(this); loadEffects(this); }
 
   create() {
     this.pageRoot = this.add.container();
@@ -47,14 +49,17 @@ export class Laptop extends Phaser.Scene {
     this.frame = new UI(this, bezelRoot, () => false, () => {});
     this.frame.image(artSlot('laptop-bezel'));
 
+    const isGameInput = (target: EventTarget | null) =>
+      target === canvas || (target instanceof HTMLInputElement && target.classList.contains('game-input'));
     const key = (event: KeyboardEvent) => {
+      if (this.beat !== 'title' && !isGameInput(event.target)) return;
+      if (!event.repeat && !event.isComposing) this.effects.play('key');
       if (this.beat === 'title') {
         if (event.repeat || event.isComposing) return;
         event.preventDefault();
         this.go('intro');
         return;
       }
-      if (event.target !== canvas && !(event.target instanceof HTMLInputElement && event.target.classList.contains('game-input'))) return;
       if (this.focus.key(event)) return;
       if (event.target !== canvas || event.repeat) return;
       if (event.key === 'Escape') {
@@ -71,16 +76,24 @@ export class Laptop extends Phaser.Scene {
         this.scrollPhotos(event.key === 'ArrowRight' ? 500 : event.key === 'ArrowLeft' ? -500 : 0, event.key === 'ArrowDown' ? 500 : event.key === 'ArrowUp' ? -500 : event.key === 'PageDown' ? 320 : event.key === 'PageUp' ? -320 : 0);
       }
     };
+    const click = (event: MouseEvent) => {
+      const startsIntro = this.beat === 'title' && (event.target === canvas || event.target === canvas.parentElement);
+      if (startsIntro || isGameInput(event.target)) this.effects.play('click');
+      if (startsIntro) this.go('intro');
+    };
     const outside = (event: FocusEvent) => { if (event.target !== canvas) this.focus.clear(); };
     const wheel = (_pointer: Phaser.Input.Pointer, _objects: unknown[], dx: number, dy: number) => {
       if (this.beat === 'downloads' && !this.noteOpen) this.scrollFiles(dy);
       else if (this.beat === 'verification' && !this.noteOpen) this.scrollPhotos(dx, dy);
     };
     window.addEventListener('keydown', key);
+    window.addEventListener('click', click, true);
     window.addEventListener('focusin', outside);
     this.input.on('wheel', wheel);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       window.removeEventListener('keydown', key);
+      window.removeEventListener('click', click, true);
+      this.effects.destroy();
       window.removeEventListener('focusin', outside);
       this.input.off('wheel', wheel);
       this.clearView();

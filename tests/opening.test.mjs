@@ -6,7 +6,8 @@ test('opening cutscene shows both notifications before the reaction and login', 
   const images = [];
   const transitions = [];
   const pending = [];
-  const game = { beat: 'title', go: beat => transitions.push(beat) };
+  const cues = [];
+  const game = { beat: 'title', go: beat => transitions.push(beat), effects: { play: key => cues.push(key) } };
   const ui = {
     image: ({ asset }, fit) => images.push(fit ? [asset, fit] : asset),
     after: (ms, callback) => pending.push({ ms, callback }),
@@ -20,12 +21,12 @@ test('opening cutscene shows both notifications before the reaction and login', 
   game.beat = 'intro';
   drawView(game, ui);
   assert.deepEqual(images, ['default-page', 'browser-frame']);
-  assert.equal(pending.length, 3);
-  assert.ok(pending[0].ms > 0 && pending[0].ms <= pending[1].ms && pending[1].ms < pending[2].ms);
-  next();
-  assert.deepEqual(images.slice(2), ['notification-1']);
+  assert.equal(pending.length, 2);
+  assert.ok(pending[0].ms > 0 && pending[0].ms < pending[1].ms);
+  assert.deepEqual(cues, []);
   next();
   assert.deepEqual(images.slice(2), ['notification-1', 'notification-2']);
+  assert.deepEqual(cues, ['notification']);
   assert.deepEqual(transitions, []);
   next();
   assert.deepEqual(transitions, ['reaction']);
@@ -33,6 +34,7 @@ test('opening cutscene shows both notifications before the reaction and login', 
   game.beat = 'reaction';
   drawView(game, ui);
   assert.deepEqual(images.at(-1), ['intro-reaction', 'cover']);
+  assert.deepEqual(cues, ['notification', 'reaction']);
   assert.equal(pending.length, 1);
   assert.ok(pending[0].ms > 0);
   next();
