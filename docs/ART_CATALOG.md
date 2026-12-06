@@ -24,7 +24,7 @@ The nine photo PNGs under `assets/recaptcha/` are **500 × 500** and are used un
 - `grass_1.png` through `grass_5.png`
 - `not_grass_1.png` through `not_grass_4.png`
 
-Use the updated `recaptcha_page.png` with its painted “Touch all images of grass:” prompt. The blank body `(606,444,384,314)` holds a shuffled **3 × 3 grid**. The nine 500 × 500 source photos are scaled uniformly, with no cropping, to fit. Players toggle selected tiles. The 540 × 540 `assets/recaptcha/frame.png` shares each photo center and scale, while selected photos tween to 90% size and 60% opacity. The assignment opens after the final tween when the selection matches all five grass photos and no others. No Verify control is needed. Authentication-code 2FA remains removed.
+Use the updated `recaptcha_page.png` with its painted “Touch all images of grass:” prompt. The blank body `(606,444,384,314)` holds a shuffled **3 × 3 grid**. The nine 500 × 500 source photos are scaled uniformly, with no cropping, to fit. Players toggle selected tiles. The 540 × 540 `assets/recaptcha/frame.png` shares each photo center and scale, while selected photos tween to 90% size and 60% opacity. The challenge completes after the final tween when the selection matches all five grass photos and no others. Only a correct password then opens the assignment. No Verify control is needed. Authentication-code 2FA remains removed.
 
 ## Code follows the artwork
 

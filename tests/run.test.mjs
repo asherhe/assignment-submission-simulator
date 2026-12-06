@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { files, rules, target, verificationPhotos } from '../src/fixtures.ts';
+import { account, files, rules, target, verificationPhotos } from '../src/fixtures.ts';
 import { clock, clock24, duration, Run, TeacherRegister } from '../src/run.ts';
 
 function onAssignment(start = 100) {
@@ -9,6 +9,20 @@ function onAssignment(start = 100) {
   run.assignmentId = target.assignment;
   return run;
 }
+
+test('every nonempty password gets a CAPTCHA, but only a correct password passes after solving it', () => {
+  const run = new Run();
+  assert.equal(run.beginVerification(''), false);
+  assert.equal(run.completeVerification(), false);
+  assert.equal(run.beginVerification('wrong'), true);
+  assert.equal(run.completeVerification(), false);
+  assert.equal(run.beginVerification(account.password), true);
+  assert.equal(run.completeVerification(), true);
+  assert.equal(run.completeVerification(), false, 'the completed attempt cannot be reused');
+  assert.equal(run.beginVerification(account.password), true);
+  run.cancelVerification();
+  assert.equal(run.completeVerification(), false, 'backing out discards the attempt');
+});
 
 test('the shared clock starts once, crosses midnight and freezes on final submit', () => {
   const run = new Run();

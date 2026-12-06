@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { artSlot } from './art-map.ts';
 import { fieldPainter } from './field-display.ts';
-import { replayButtonOffset, size, type Rect } from './layout.ts';
+import { replayButtonOffset, size, type Rect, type Slot } from './layout.ts';
 
 export const interfaceTextStyle = {
   fontFamily: '"Comic Neue", system-ui, sans-serif',
@@ -159,6 +159,24 @@ export class UI {
     });
     this.controls.push(control);
     return control;
+  }
+
+  dismissOutside({ asset, bounds: [left, top] }: Slot, dismiss: () => void) {
+    // The whole canvas catches clicks behind the tiles, but only transparent
+    // pixels of the panel art count as outside. This zone is not a Tab stop.
+    const backdrop = this.add(this.scene.add.zone(0, 0, size.width, size.height).setOrigin(0).setInteractive());
+    const isOutside = (x: number, y: number) =>
+      !this.scene.textures.getPixelAlpha(Math.floor(x - left), Math.floor(y - top), asset);
+    let pressed: number | null = null;
+    backdrop.on('pointerdown', (pointer: Phaser.Input.Pointer, x: number, y: number) => {
+      pressed = isOutside(x, y) ? pointer.id : null;
+    });
+    backdrop.on('pointerout', () => { pressed = null; });
+    backdrop.on('pointerup', (pointer: Phaser.Input.Pointer, x: number, y: number) => {
+      const wasPressed = pressed === pointer.id;
+      pressed = null;
+      if (this.alive && this.canInteract() && wasPressed && isOutside(x, y)) dismiss();
+    });
   }
 
   photoChoice(slot: { asset: string; bounds: Rect }, toggle: () => void) {

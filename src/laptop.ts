@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import musicUrl from '../assets/music/if-i-had-a-chicken.mp3?url';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
-import { account, files, target } from './fixtures.ts';
+import { files, target } from './fixtures.ts';
 import { explorerListCrop, explorerPaneBands, isInExplorerPane, layout, noteOffscreenX, noteOffsetForPointer, size } from './layout.ts';
 import { clock24, Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
@@ -22,6 +22,7 @@ export class Laptop extends Phaser.Scene {
   private focus!: Focus;
   private frame!: UI;
   private view?: UI;
+  private verificationView?: UI;
   private listView?: UI;
   private noteView?: UI;
   private submissionView?: UI;
@@ -42,8 +43,8 @@ export class Laptop extends Phaser.Scene {
     this.overlayRoot = this.add.container();
     const canvas = this.game.canvas;
     canvas.tabIndex = 0;
-    canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note. Arrow keys scroll the file list.');
-    this.focus = new Focus(canvas, () => this.submissionView?.controls ?? this.listView?.controls ?? [
+    canvas.setAttribute('aria-label', 'Assignment Submission Simulator. Painted controls support Tab and Enter. Escape dismisses the note or CAPTCHA. Arrow keys scroll the file list.');
+    this.focus = new Focus(canvas, () => this.submissionView?.controls ?? this.verificationView?.controls ?? this.listView?.controls ?? [
       ...(this.view?.controls ?? []), ...(this.noteView?.controls ?? []),
     ]);
     this.frame = new UI(this, bezelRoot, () => false, () => {});
@@ -145,6 +146,7 @@ export class Laptop extends Phaser.Scene {
     this.fileShake?.cancel(); this.fileShake = undefined;
     this.noteView?.destroy(); this.noteView = undefined;
     this.submissionView?.destroy(); this.submissionView = undefined;
+    this.verificationView?.destroy(); this.verificationView = undefined;
     this.view?.destroy(); this.view = undefined;
     this.listView?.destroy(); this.listView = undefined;
     this.positionFileList = undefined;
@@ -152,6 +154,29 @@ export class Laptop extends Phaser.Scene {
 
   go(beat: Beat, redraw = false) {
     if (this.view && this.beat === beat && !redraw) return;
+    if (beat === 'verification' && this.beat === 'login' && this.view) {
+      // Preserve the native input and its painted text beneath the challenge.
+      this.focus.clear();
+      this.beat = beat;
+      this.noteView?.destroy(); this.noteView = undefined;
+      const field = this.view.fields[0];
+      if (field) field.hidden = true; // The hidden DOM input must not intercept overlay clicks.
+      const root = this.add.container(); this.pageRoot.add(root);
+      this.verificationView = new UI(this, root, () => this.beat === 'verification', () => this.focus.pointer());
+      drawView(this, this.verificationView);
+      this.game.canvas.focus({ preventScroll: true });
+      return;
+    }
+    if (beat === 'login' && this.verificationView) {
+      this.focus.clear();
+      this.run.cancelVerification();
+      this.verificationView.destroy(); this.verificationView = undefined;
+      this.beat = beat;
+      const field = this.view?.fields[0];
+      if (field) field.hidden = false;
+      this.focusPassword();
+      return;
+    }
     if (beat === 'downloads' && this.beat === 'assignment') {
       // Keep the actual browser scene underneath the picker, including live upload progress.
       this.focus.clear();
@@ -160,11 +185,12 @@ export class Laptop extends Phaser.Scene {
       return;
     }
     this.clearView();
+    if (this.beat === 'verification' && beat !== 'verification') this.run.cancelVerification();
     this.beat = beat;
     this.game.canvas.parentElement?.classList.toggle('show-title', beat === 'title');
     this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction');
     const root = this.add.container(); this.pageRoot.add(root);
-    this.view = new UI(this, root, () => true, () => this.focus.pointer());
+    this.view = new UI(this, root, () => this.beat !== 'verification', () => this.focus.pointer());
     this.tick = drawView(this, this.view) ?? undefined;
     if (beat === 'login') this.run.start(this.now());
     if (beat !== 'login') this.game.canvas.focus({ preventScroll: true });
@@ -193,16 +219,17 @@ export class Laptop extends Phaser.Scene {
     this.view?.fields[0]?.focus({ preventScroll: true });
   }
 
-  confirmPassword(value: string, field: HTMLInputElement) {
-    if (value !== account.password) {
-      field.setAttribute('aria-invalid', 'true');
-      this.focusPassword();
-      return;
-    }
-    this.go('verification');
+  confirmPassword(value: string) {
+    if (this.beat === 'login' && this.run.beginVerification(value)) this.go('verification');
   }
 
   finishVerification() {
+    if (this.beat !== 'verification') return;
+    if (!this.run.completeVerification()) {
+      this.view?.fields[0]?.setAttribute('aria-invalid', 'true');
+      this.go('login');
+      return;
+    }
     this.authenticated = true;
     this.run.courseId = target.course;
     this.run.assignmentId = target.assignment;

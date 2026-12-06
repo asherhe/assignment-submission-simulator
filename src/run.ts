@@ -1,4 +1,4 @@
-import { rules, target } from './fixtures.ts';
+import { account, rules, target } from './fixtures.ts';
 
 export type Result = { elapsedMs: number; late: boolean };
 export type Score = Result & { name: string };
@@ -13,6 +13,7 @@ export class Run {
   uploadedFileId: string | null = null;
   displayName = '';
   scoreSaved = false;
+  private pendingPasswordCorrect = false;
   private upload: { startedAt: number; boostMs: number; stalledAt: number | null } | null = null;
 
   start(now: number): void {
@@ -25,6 +26,22 @@ export class Run {
 
   isLate(now: number): boolean {
     return this.elapsed(now) >= rules.deadlineMs;
+  }
+
+  beginVerification(password: string): boolean {
+    // All nonempty attempts open the CAPTCHA; only keep the password check's result.
+    this.pendingPasswordCorrect = password === account.password;
+    return password.length > 0;
+  }
+
+  completeVerification(): boolean {
+    const correct = this.pendingPasswordCorrect;
+    this.cancelVerification();
+    return correct;
+  }
+
+  cancelVerification(): void {
+    this.pendingPasswordCorrect = false;
   }
 
   selectFile(file: string, now: number): boolean {

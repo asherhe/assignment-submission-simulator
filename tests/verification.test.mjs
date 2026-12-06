@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { artSlot } from '../src/art-map.ts';
 import { shuffleVerificationPhotos, verificationPhotos } from '../src/fixtures.ts';
 import { drawView } from '../src/views.ts';
 
@@ -10,11 +11,29 @@ test('shuffle changes the order while preserving all nine unique photos', () => 
   assert.equal(shuffled.length, 9);
 });
 
+test('verification overlays the existing login and offers dismissal outside the painted panel', () => {
+  const images = [];
+  const transitions = [];
+  let dismiss;
+  drawView({ beat: 'verification', go: beat => transitions.push(beat) }, {
+    image: slot => images.push(slot),
+    dismissOutside(slot, close) {
+      assert.equal(slot, images[0]);
+      dismiss = close;
+    },
+    photoChoice() {},
+  });
+  assert.deepEqual(images, [artSlot('recaptcha-page')]);
+  dismiss();
+  assert.deepEqual(transitions, ['login']);
+});
+
 test('verification advances after the final tween only if exactly the grass tiles remain selected', () => {
   const tiles = [];
   let completions = 0;
   drawView({ beat: 'verification', finishVerification: () => completions++ }, {
     image() {},
+    dismissOutside() {},
     photoChoice(slot, toggle) {
       const tile = { ...slot, selected: false, toggle };
       tiles.push(tile);

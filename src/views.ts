@@ -83,7 +83,7 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
         enter: () => login.activate?.(),
         input: () => login.refresh(),
       });
-      const login = ui.hit(layout.login, () => game.confirmPassword(field.value, field), {
+      const login = ui.hit(layout.login, () => game.confirmPassword(field.value), {
         enabled: () => field.value.length > 0,
         paintedOn: page,
       });
@@ -92,9 +92,9 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       return;
     }
     case 'verification': {
-      ui.image(artSlot('portal-login'));
-      ui.image(artSlot('browser-frame'));
-      ui.image(artSlot('recaptcha-page'));
+      const panel = artSlot('recaptcha-page');
+      ui.image(panel);
+      ui.dismissOutside(panel, () => game.go('login'));
       const photos = shuffleVerificationPhotos();
       const selected = new Set<number>();
       let selectionVersion = 0;

@@ -104,7 +104,7 @@ test('Login is grey and inactive only while the password field is empty', () => 
   const enabledStates = [];
   let options;
   let login;
-  drawView({ beat: 'login', confirmPassword: (value, input) => attempts.push([value, input]) }, {
+  drawView({ beat: 'login', confirmPassword: value => attempts.push(value) }, {
     image: slot => slot.asset === page.asset ? page : undefined,
     hit(bounds, action, config) {
       if (bounds !== layout.login) return;
@@ -127,7 +127,7 @@ test('Login is grey and inactive only while the password field is empty', () => 
   options.enter();
   login.activate();
   assert.deepEqual(enabledStates, [false, true]);
-  assert.deepEqual(attempts, [['example!', field], ['example!', field]]);
+  assert.deepEqual(attempts, ['example!', 'example!']);
 
   field.value = '';
   options.input();
