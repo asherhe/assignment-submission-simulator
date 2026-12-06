@@ -1,6 +1,6 @@
 import { artSlot } from './art-map.ts';
 import { layout } from './layout.ts';
-import { rules, target, verificationRounds } from './fixtures.ts';
+import { rules, target } from './fixtures.ts';
 import { duration } from './run.ts';
 import type { Laptop } from './laptop.ts';
 import type { UI } from './ui.ts';
@@ -36,14 +36,9 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       return;
     }
     case 'verification':
-      verificationRounds[game.verificationRound].forEach((photo, index) => {
-        ui.image(artSlot(photo.asset, layout.photoTiles[index]));
-        ui.hit(layout.photoTiles[index], () => {
-          if (!photo.grass) return;
-          if (++game.verificationRound === verificationRounds.length) game.finishVerification();
-          else game.go('verification', true);
-        });
-      });
+      ui.image(artSlot('portal-login'));
+      ui.image(artSlot('browser-frame'));
+      ui.image(artSlot('recaptcha-page'));
       return;
     case 'downloads':
       ui.image(artSlot('explorer-base'));

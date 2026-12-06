@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { files, rules, target, verificationRounds } from '../src/fixtures.ts';
+import { files, rules, target, verificationPhotos } from '../src/fixtures.ts';
 import { clock, duration, Run, TeacherRegister } from '../src/run.ts';
 
 function onAssignment(start = 100) {
@@ -49,13 +49,9 @@ test('wrong files and canceled uploads cannot be submitted, and boosts clamp at 
 });
 
 test('photo verification uses every supplied photo and the painted intended file is unique', () => {
-  const assets = new Set();
-  assert.equal(verificationRounds.length, 5);
-  for (const pair of verificationRounds) {
-    assert.equal(pair.length, 2);
-    assert.equal(pair.filter(photo => photo.grass).length, 1);
-    pair.forEach(photo => assets.add(photo.asset));
-  }
+  const assets = new Set(verificationPhotos.map(photo => photo.asset));
+  assert.equal(verificationPhotos.length, 9);
+  assert.equal(verificationPhotos.filter(photo => photo.grass).length, 5);
   assert.deepEqual([...assets].sort(), ['clear-1', 'clear-2', 'clear-3', 'clear-4', 'grass-1', 'grass-2', 'grass-3', 'grass-4', 'grass-5']);
   assert.equal(files.filter(file => file.id === target.file).length, 1);
   assert.equal(files.find(file => file.id === target.file).name, target.filename);

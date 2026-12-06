@@ -1,15 +1,15 @@
 # Installed PNG specification
 
-Art is pinned to `9bf904f77d571aba396d97ae7556127819c26cf0` for this integration pass. All **18 PNGs** retain their source bytes, original dimensions, painted text, and composition.
+Art is pinned to `7e112e10aa63bc1f49981e50519c256d529e5cc7` for this integration pass. All **19 PNGs** retain their source bytes, original dimensions, painted text, and composition.
 
 | Files | Native dimensions | Placement / use |
 | --- | --- | --- |
 | `laptop_overlay.png`, `password_note.png` | 1728 × 1080 | Whole overlays at `(0,0)` |
-| `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
+| `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page.png`, `recaptcha_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
 | `shocked_man.png` | 930 × 529 | Original reaction drawing |
-| `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Two-photo verification at `(300,245)` and `(825,245)` |
+| `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Native 3 × 3 verification world behind the painted `(640,425,400,320)` body |
 
 The design canvas is **1728 × 1080**. Every image renders whole at native size: no source crops, bezel slicing, stretching, per-image resizing, editing, or re-exporting. Phaser FIT uniformly scales the entire canvas for the viewport.
 
@@ -22,3 +22,7 @@ All files and interactions are fictional. No real authentication, system file pi
 ## Painted file-picker interaction
 
 The native list scrolls by wheel or Up/Down through the existing painted body. Camera viewport clipping keeps it inside that window; no source PNG crop or resize occurs. Its 490-pixel content has 220 pixels of scroll travel in the 270-pixel viewport. Click a painted row to choose/open it directly, or use the painted explorer Back arrow to cancel. There are no added Open/Cancel buttons, selection highlight, arrows, or scrollbar. Row 6, `the FINAL Assignment v3.pdf` (`04/20 15:47`), is the intended file.
+
+## Painted verification interaction
+
+The original `recaptcha_page.png` renders whole at `(246,140)` and already contains the prompt “Touch all images of grass:”. Its painted body `(640,425,400,320)` is a camera viewport over a 1500 × 1500 world of nine native 500 × 500 photos. Pan horizontally and vertically with arrows or wheel input. Camera viewport clipping limits the view to that existing body; no photo PNG is cropped, resized, or edited. Grass clicks replace the image with an already-supplied clear photo; after five such choices the assignment opens automatically. No new prompt/frame/Verify button is drawn, and the blocked login input is removed while this overlay is active.

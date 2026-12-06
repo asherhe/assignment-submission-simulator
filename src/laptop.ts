@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
-import { account, files, target } from './fixtures.ts';
+import { account, files, target, verificationPhotos } from './fixtures.ts';
 import { layout, size } from './layout.ts';
 import { Run } from './run.ts';
 import { Focus, UI } from './ui.ts';
@@ -11,7 +11,7 @@ export class Laptop extends Phaser.Scene {
   run = new Run();
   beat: Beat = 'intro';
   authenticated = false;
-  verificationRound = 0;
+  verificationCleared = new Set<number>();
   assignmentStatus = '';
   private noteSeen = false;
   private pageRoot!: Phaser.GameObjects.Container;
@@ -25,6 +25,7 @@ export class Laptop extends Phaser.Scene {
   private noteView?: UI;
   private tick?: (now: number) => void;
   private listScroll = 0;
+  private photoScrollX = 0;
 
   get noteOpen() { return !!this.noteView; }
   now() { return Math.floor(performance.now()); }
@@ -59,13 +60,17 @@ export class Laptop extends Phaser.Scene {
       } else if (this.beat === 'downloads' && ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp'].includes(event.key)) {
         event.preventDefault();
         this.scrollFiles((event.key === 'ArrowDown' || event.key === 'PageDown' ? 1 : -1) * (event.key.startsWith('Page') ? 220 : 60));
+      } else if (this.beat === 'verification' && ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'PageDown', 'PageUp'].includes(event.key)) {
+        event.preventDefault();
+        this.scrollPhotos(event.key === 'ArrowRight' ? 500 : event.key === 'ArrowLeft' ? -500 : 0, event.key === 'ArrowDown' ? 500 : event.key === 'ArrowUp' ? -500 : event.key === 'PageDown' ? 320 : event.key === 'PageUp' ? -320 : 0);
       } else if (this.beat === 'intro' && event.key === ' ') {
         event.preventDefault(); this.go('default');
       }
     };
     const outside = (event: FocusEvent) => { if (event.target !== canvas) this.focus.clear(); };
-    const wheel = (_pointer: Phaser.Input.Pointer, _objects: unknown[], _dx: number, dy: number) => {
+    const wheel = (_pointer: Phaser.Input.Pointer, _objects: unknown[], dx: number, dy: number) => {
       if (this.beat === 'downloads' && !this.noteOpen) this.scrollFiles(dy);
+      else if (this.beat === 'verification' && !this.noteOpen) this.scrollPhotos(dx, dy);
     };
     window.addEventListener('keydown', key);
     window.addEventListener('focusin', outside);
@@ -100,6 +105,7 @@ export class Laptop extends Phaser.Scene {
     this.tick = drawView(this, this.view) ?? undefined;
     if (beat === 'default') this.run.start(this.now());
     if (beat === 'downloads') this.drawFiles();
+    if (beat === 'verification') this.drawPhotos();
     this.game.canvas.focus({ preventScroll: true });
     if (beat === 'login' && !this.noteSeen) { this.noteSeen = true; this.openNote(); }
   }
@@ -117,7 +123,7 @@ export class Laptop extends Phaser.Scene {
     if (value !== account.password) {
       field.setAttribute('aria-invalid', 'true'); field.focus(); field.select(); return;
     }
-    this.verificationRound = 0;
+    this.verificationCleared.clear();
     this.go('verification');
   }
 
@@ -161,8 +167,42 @@ export class Laptop extends Phaser.Scene {
     });
     this.listScroll = 0;
     const [x, y] = layout.explorerViewport;
-    this.listCamera.setScroll(x, y);
+    this.listCamera.setViewport(x, y, layout.explorerViewport[2], layout.explorerViewport[3]).setScroll(x, y);
     this.listCamera.visible = this.listCamera.inputEnabled = true;
+  }
+
+  private drawPhotos() {
+    const root = this.add.container(); this.listRoot.add(root);
+    const ui = new UI(this, root, () => this.beat === 'verification', () => this.focus.pointer());
+    this.listView = ui;
+    verificationPhotos.forEach((photo, index) => {
+      const bounds = layout.photoTiles[index];
+      const image = ui.image(artSlot(photo.asset, bounds));
+      const control = ui.hit(bounds, () => {
+        if (!photo.grass || this.verificationCleared.has(index)) return;
+        this.verificationCleared.add(index);
+        image?.setTexture('clear-1');
+        if (this.verificationCleared.size === verificationPhotos.filter(item => item.grass).length) this.finishVerification();
+      });
+      control.focus = focused => {
+        if (!focused) return;
+        const viewport = layout.verificationViewport;
+        const targetX = bounds[0] - viewport[0] + (bounds[2] - viewport[2]) / 2;
+        const targetY = bounds[1] - viewport[1] + (bounds[3] - viewport[3]) / 2;
+        this.scrollPhotos(targetX - this.photoScrollX, targetY - this.listScroll);
+      };
+    });
+    this.listScroll = this.photoScrollX = 0;
+    const [x, y, w, h] = layout.verificationViewport;
+    this.listCamera.setViewport(x, y, w, h).setScroll(x, y);
+    this.listCamera.visible = this.listCamera.inputEnabled = true;
+  }
+
+  scrollPhotos(dx: number, dy: number) {
+    const [x, y, w, h] = layout.verificationViewport;
+    this.photoScrollX = Math.max(0, Math.min(layout.verificationContent[0] - w, this.photoScrollX + dx));
+    this.listScroll = Math.max(0, Math.min(layout.verificationContent[1] - h, this.listScroll + dy));
+    this.listCamera.setScroll(x + this.photoScrollX, y + this.listScroll);
   }
 
   scrollFiles(delta: number) {
@@ -178,7 +218,7 @@ export class Laptop extends Phaser.Scene {
   }
 
   replay() {
-    this.run = new Run(); this.authenticated = false; this.verificationRound = 0;
+    this.run = new Run(); this.authenticated = false; this.verificationCleared.clear();
     this.assignmentStatus = ''; this.noteSeen = false;
     this.go('intro', true);
   }

@@ -23,7 +23,6 @@ export const files = [
 ];
 const grass = (n: number) => ({ asset: `grass-${n}`, grass: true });
 const clear = (n: number) => ({ asset: `clear-${n}`, grass: false });
-export const verificationRounds = [
-  [grass(1), clear(1)], [clear(2), grass(2)], [grass(3), clear(3)],
-  [clear(4), grass(4)], [grass(5), clear(1)],
+export const verificationPhotos = [
+  grass(1), clear(1), grass(2), clear(2), grass(3), clear(3), grass(4), clear(4), grass(5),
 ];
