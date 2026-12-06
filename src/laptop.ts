@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import musicUrl from '../assets/music/if-i-had-a-chicken.mp3?url';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
 import { files, target } from './fixtures.ts';
@@ -41,6 +40,8 @@ export class Laptop extends Phaser.Scene {
   private listScroll = 0;
   private screenShake?: Animation;
 
+  constructor(readonly readMusicTime?: () => number | undefined) { super(); }
+
   get noteOpen() { return !!this.noteView && this.noteView.motion !== 'closing'; }
   now() { return Math.floor(performance.now()); }
   preload() { loadArt(this); loadEffects(this); }
@@ -67,23 +68,11 @@ export class Laptop extends Phaser.Scene {
     }).setOrigin(1, 0).setVisible(false);
     this.overlayRoot.add(this.clockText);
 
-    // The same loop plays across views and replays, independently of sound effects.
-    const music = new Audio(musicUrl);
-    music.loop = true;
-    music.volume = 0.25;
-    const startMusic = () => {
-      // If autoplay is blocked, retry synchronously on game input.
-      if (music.paused) void music.play().catch(() => undefined);
-    };
-
     const isGameInput = (target: EventTarget | null) =>
       target === canvas || (target instanceof HTMLInputElement && target.classList.contains('game-input'));
     const key = (event: KeyboardEvent) => {
       if (this.beat !== 'title' && !isGameInput(event.target)) return;
-      if (!event.repeat && !event.isComposing) {
-        startMusic();
-        this.effects.play('key');
-      }
+      if (!event.repeat && !event.isComposing) this.effects.play('key');
       if (this.beat === 'title') {
         if (event.repeat || event.isComposing) return;
         event.preventDefault();
@@ -114,7 +103,6 @@ export class Laptop extends Phaser.Scene {
     const click = (event: MouseEvent) => {
       const startsIntro = startsIntroFrom(event.target);
       if (startsIntro || isGameInput(event.target)) {
-        startMusic();
         // Touch and keyboard-generated clicks do not play the press sound above.
         if (event.detail === 0 || ('pointerType' in event && event.pointerType !== 'mouse')) this.effects.play('click');
       }
@@ -142,7 +130,6 @@ export class Laptop extends Phaser.Scene {
       window.removeEventListener('keydown', key);
       window.removeEventListener('pointerdown', press, true);
       window.removeEventListener('click', click, true);
-      music.pause();
       gameRoot?.removeEventListener('animationstart', heartbeat);
       gameRoot?.removeEventListener('animationiteration', heartbeat);
       this.effects.destroy();
@@ -155,7 +142,6 @@ export class Laptop extends Phaser.Scene {
     });
     this.go('title');
     canvas.parentElement?.classList.remove('loading-title');
-    startMusic();
   }
 
   update() {

@@ -1,9 +1,14 @@
 import { canvasBounds, size, type Rect } from './layout.ts';
 
 export const artRevision = '7e112e10aa63bc1f49981e50519c256d529e5cc7';
+const titleLayer = (name: string, inkBounds: Rect) => ({ asset: `title-${name}`, bounds: canvasBounds, inkBounds });
+// Each PNG is canvas-sized; the painted bounds determine entrances and the spin pivot.
 export const titleArt = {
   base: { asset: 'title-base', bounds: canvasBounds },
-  start: { asset: 'title-start', bounds: canvasBounds },
+  assignment: titleLayer('assignment', [222, 49, 889, 194]),
+  submission: titleLayer('submission', [794, 171, 689, 122]),
+  simulator: titleLayer('simulator', [127, 293, 1438, 121]),
+  start: titleLayer('start', [480, 925, 732, 95]),
 };
 export const yippeeAnimation = { key: 'yippee-frames', frameSize: 240, durationMs: 1_160 };
 export const passwordDots = { key: 'password-dots', width: 32, height: 48, count: 4, scale: 0.75 };

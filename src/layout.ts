@@ -100,9 +100,12 @@ export function replayButtonOffset(phase: number) {
   };
 }
 
+export const titleStartDriftX = 8;
+export const titleStartDriftY = 5;
+
 export function titleStartOffset(phase: number) {
   return {
-    x: 8 * Math.sin(3 * phase),
-    y: 5 * Math.sin(4 * phase + Math.PI / 4),
+    x: titleStartDriftX * Math.sin(3 * phase),
+    y: titleStartDriftY * Math.sin(4 * phase + Math.PI / 4),
   };
 }

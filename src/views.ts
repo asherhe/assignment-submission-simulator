@@ -1,8 +1,9 @@
-import { artSlot, titleArt, yippeeAnimation } from './art-map.ts';
-import { layout, titleStartOffset, type Slot } from './layout.ts';
+import { artSlot, yippeeAnimation } from './art-map.ts';
+import { layout, type Slot } from './layout.ts';
 import { shuffleVerificationPhotos, target } from './fixtures.ts';
 import { clock24, type Result } from './run.ts';
 import type { Laptop } from './laptop.ts';
+import { drawTitle } from './title.ts';
 import type { UI } from './ui.ts';
 
 export type Beat = 'title' | 'intro' | 'reaction' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
@@ -42,20 +43,8 @@ function slideNotification(ui: UI, slot: Slot, y: number) {
 
 export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
   switch (game.beat) {
-    case 'title': {
-      ui.image(titleArt.base);
-      const start = ui.image(titleArt.start);
-      if (!start || globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-      const [left, top] = titleArt.start.bounds;
-      const motion = { phase: 0 };
-      const place = () => {
-        const { x, y } = titleStartOffset(motion.phase);
-        start.setPosition(left + x, top + y);
-      };
-      place();
-      ui.tween({ targets: motion, phase: 2 * Math.PI, duration: 6000, repeat: -1, ease: 'Linear', onUpdate: place });
-      return;
-    }
+    case 'title':
+      return drawTitle(ui, globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, game.readMusicTime);
     case 'intro': {
       ui.image(artSlot('default-page'));
       ui.image(artSlot('browser-frame'));

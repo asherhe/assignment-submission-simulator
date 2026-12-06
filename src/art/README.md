@@ -14,7 +14,7 @@ The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The inst
 | `grass_1.png` … `grass_5.png`, `not_grass_1.png` … `not_grass_4.png` | 500 × 500 | Shuffled 3 × 3 grid scaled uniformly to fit the painted `(606,444,384,314)` body |
 | `frame.png` | 540 × 540 | Centered on each selected photo and scaled by the same factor as a full-size photo |
 
-The design canvas is **1728 × 1080**. Gameplay art renders at native size except for the verification photos and selection frame, and Phaser FIT uniformly scales the fixed canvas for the viewport. The opening `assets/title_screen.png` matches the canvas aspect and is fitted without stretching or cropping. The reaction fills the canvas without stretching and is clipped at the sides.
+The design canvas is **1728 × 1080**. Gameplay art renders at native size except for the verification photos and selection frame, and Phaser FIT uniformly scales the fixed canvas for the viewport. The five PNG layers under `assets/title/` match the canvas; Phaser animates the text and start prompt over the still graphic. The reaction fills the canvas without stretching and is clipped at the sides.
 
 `src/art-map.ts` maps source files; `src/layout.ts` records native placement and invisible hit areas over painted controls. The current flow uses no custom headings, chat, tray, masks, prompts, panels, close/back buttons, receipt page, or leaderboard UI. The clock at the top-right of the display, rendered password field, verification selection marks, and transfer/result content are the only code-rendered additions.
 

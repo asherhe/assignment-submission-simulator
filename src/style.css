@@ -26,14 +26,12 @@ body {
   height: 100%;
 }
 
-/* Show a static title until Phaser has loaded the art and can draw the scene. */
+/* Show only the graphic until Phaser has loaded the title layers. */
 #game.loading-title::after {
   content: '';
   position: fixed;
   inset: 0;
-  background:
-    url('../assets/title_screen_start.png') center / contain no-repeat,
-    #fff url('../assets/title_screen_base.png') center / contain no-repeat;
+  background: #fff url('../assets/title/base.png') center / contain no-repeat;
   pointer-events: none;
 }
 

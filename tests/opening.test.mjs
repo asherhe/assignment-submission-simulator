@@ -1,47 +1,188 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { artSlot, titleArt } from '../src/art-map.ts';
-import { canvasBounds, layout } from '../src/layout.ts';
+import { canvasBounds, layout, size } from '../src/layout.ts';
 import { clock24 } from '../src/run.ts';
+import { drawTitle } from '../src/title.ts';
 import { drawView } from '../src/views.ts';
 
-test('the title draws both canvas layers and floats only the start prompt in a 4:5 loop', () => {
+function captureTitle(draw) {
   const layers = [];
   const tweens = [];
-  const tick = drawView({ beat: 'title' }, {
+  const tick = draw({
     image(slot) {
       const [x, y] = slot.bounds;
-      const layer = { slot, x, y, setPosition(x, y) { this.x = x; this.y = y; } };
+      const layer = {
+        slot, x, y, alpha: 1, scale: 1, angle: 0, originX: 0, originY: 0,
+        setPosition(x, y) { this.x = x; this.y = y; return this; },
+        setDisplayOrigin(x, y) { this.originX = x; this.originY = y; return this; },
+        setScale(value) { this.scale = value; return this; },
+        setAngle(value) { this.angle = value; return this; },
+        setAlpha(value) { this.alpha = value; return this; },
+      };
       layers.push(layer);
       return layer;
     },
     tween: config => tweens.push(config),
   });
+  return { layers, tweens, tick };
+}
+
+test('the title starts with the graphic and reveals the four text layers in order', () => {
+  const { layers, tweens, tick } = captureTitle(ui => drawView({ beat: 'title' }, ui));
   assert.equal(tick, undefined); // Only player input advances the title.
-  assert.deepEqual(layers.map(({ slot }) => slot), [titleArt.base, titleArt.start]);
+  assert.deepEqual(layers.map(({ slot }) => slot), Object.values(titleArt));
   for (const { slot } of layers) assert.deepEqual(slot.bounds, canvasBounds);
+  const [base, assignment, submission, simulator, start] = layers;
+  assert.deepEqual([base.x, base.y], [0, 0]);
+  const [assignmentLeft, , assignmentWidth] = titleArt.assignment.inkBounds;
+  assert.ok(assignment.x + assignmentLeft + assignmentWidth <= 0);
+  assert.ok(submission.x + titleArt.submission.inkBounds[0] >= size.width);
+  assert.ok(start.y + titleArt.start.inkBounds[1] >= size.height);
+  assert.equal(simulator.alpha, 0);
+  assert.ok(simulator.scale > 1);
+  assert.notEqual(simulator.angle, 0);
+  const [sx, sy, sw, sh] = titleArt.simulator.inkBounds;
+  assert.deepEqual([simulator.originX, simulator.originY], [sx + sw / 2, sy + sh / 2]);
+
+  assert.equal(tweens.length, 5);
+  const [left, right, spin, up] = tweens;
+  assert.equal(spin.targets, simulator);
+  for (const slide of [left, right, up]) assert.equal(slide.ease, 'Back.Out');
+  assert.equal(left.x, 0);
+  assert.equal(right.x, 0);
+  assert.ok(0 < left.delay && left.delay < right.delay && right.delay < left.delay + left.duration);
+  assert.ok(right.delay < spin.delay && spin.delay < right.delay + right.duration);
+  assert.deepEqual([spin.scaleX, spin.scaleY, spin.angle, spin.alpha], [1, 1, 0, 1]);
+  assert.ok(spin.delay + spin.duration < up.delay);
+  assert.equal(up.y, start.slot.bounds[1]);
+});
+
+test('title entrances follow the music position, with Simulator and the prompt one beat earlier', () => {
+  let musicTime = 900; // The track can already be playing when the title appears.
+  const { layers, tweens, tick } = captureTitle(ui => drawView({ beat: 'title', readMusicTime: () => musicTime }, ui));
+  tick(0);
+  assert.equal(tweens.length, 1); // Only drift is running so far.
+  const beat = index => 265 + index * 60_000 / 127;
+  const cues = [2, 3, 4, 6];
+  for (const [i, index] of cues.entries()) {
+    musicTime = beat(index) - 1;
+    tick(musicTime - 900);
+    assert.equal(tweens.length, 1 + i);
+    musicTime = beat(index) + 1;
+    tick(musicTime - 900);
+    assert.equal(tweens.length, 2 + i);
+  }
+  const [, assignment, submission, simulator, prompt] = tweens;
+  assert.equal(assignment.x, 0);
+  assert.equal(submission.x, 0);
+  assert.equal(simulator.targets, layers[3]);
+  assert.equal(prompt.y, 0);
+});
+
+test('title entrances keep their stagger when playback is unavailable', () => {
+  const { tweens, tick } = captureTitle(ui => drawTitle(ui, false, () => undefined));
+  tick(1000);
+  tick(1179);
   assert.equal(tweens.length, 1);
-  const [float] = tweens;
-  assert.equal(float.duration, 9000);
+  tick(1180);
+  const [, assignment, submission, simulator, prompt] = tweens;
+  assert.equal(assignment.delay, 0);
+  assert.equal(submission.delay, 180);
+  assert.ok(Math.abs(simulator.delay - (960 - 60_000 / 127)) < 1e-9);
+  assert.ok(Math.abs(prompt.delay - (2020 - 60_000 / 127)) < 1e-9);
+});
+
+test('the start prompt drifts before, during, and after its entrance without resetting', () => {
+  const { layers, tweens } = captureTitle(ui => drawTitle(ui, false));
+  const start = layers.at(-1);
+  const [entrance, float] = tweens.slice(-2);
+  assert.equal(float.duration, 6000);
+  assert.equal(float.delay ?? 0, 0);
   assert.equal(float.repeat, -1);
   assert.equal(float.ease, 'Linear');
   const turn = 2 * Math.PI;
   assert.equal(float.phase, turn);
-  const [base, start] = layers;
   const at = phase => {
     float.targets.phase = phase;
     float.onUpdate();
-    assert.deepEqual([base.x, base.y], [0, 0]);
     return { x: start.x, y: start.y };
   };
   const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9);
-  const first = at(Math.PI / 8);
-  near(first.x, 18);
-  near(at(Math.PI / 20).y, 10);
-  near(at(Math.PI / 8 + turn / 4).x, first.x);
-  near(at(Math.PI / 8 + turn / 5).y, first.y);
-  assert.ok(Math.abs(at(Math.PI / 8 + turn / 5).x - first.x) > 1);
-  assert.ok(Math.abs(at(Math.PI / 8 + turn / 4).y - first.y) > 1);
+  const closestToCanvas = at(5 * Math.PI / 16);
+  near(closestToCanvas.y + titleArt.start.inkBounds[1], size.height);
+  const sample = Math.PI / 6;
+  const waiting = at(sample);
+  near(waiting.x, 8);
+
+  const slideStart = entrance.targets.y;
+  const slideMid = (slideStart + entrance.y) / 2;
+  entrance.targets.y = slideMid;
+  entrance.onUpdate();
+  near(start.x, waiting.x);
+  near(start.y - waiting.y, slideMid - slideStart);
+  near(at(Math.PI / 16).y, slideMid + 5);
+
+  const lastSlideFrame = at(sample);
+  entrance.targets.y = entrance.y;
+  entrance.onUpdate();
+  near(start.x, lastSlideFrame.x);
+  near(start.y - lastSlideFrame.y, entrance.y - slideMid);
+  near(at(Math.PI / 16).y, entrance.y + 5);
+  const first = at(sample);
+  near(at(sample + turn / 3).x, first.x);
+  near(at(sample + turn / 4).y, first.y);
+  assert.ok(Math.abs(at(sample + turn / 4).x - first.x) > 1);
+  assert.ok(Math.abs(at(sample + turn / 3).y - first.y) > 1);
+});
+
+test('the title words drift out of phase on the same loop, including during their entrances', () => {
+  const { layers, tweens } = captureTitle(ui => drawTitle(ui, false));
+  const [base, ...words] = layers.slice(0, 4);
+  const slides = tweens.slice(0, 2);
+  const float = tweens.at(-1);
+  const at = phase => {
+    float.targets.phase = phase;
+    float.onUpdate();
+    return words.map(({ x, y, originX, originY }, i) => [x - (slides[i]?.targets.x ?? originX), y - originY]);
+  };
+  const phase = Math.PI / 7;
+  const waiting = at(phase);
+  for (const slide of slides) {
+    slide.targets.x = (slide.targets.x + slide.x) / 2;
+    slide.onUpdate();
+  }
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9);
+  for (const [i, word] of words.slice(0, 2).entries()) {
+    near(word.x - slides[i].targets.x, waiting[i][0]);
+    near(word.y, waiting[i][1]);
+  }
+  const during = at(phase + 0.2);
+  for (const slide of slides) {
+    slide.targets.x = slide.x;
+    slide.onUpdate();
+  }
+  const settled = at(phase);
+  const nextLoop = at(phase + float.phase);
+  for (const [i, [x, y]] of settled.entries()) {
+    near(x, waiting[i][0]);
+    near(y, waiting[i][1]);
+    near(x, nextLoop[i][0]);
+    near(y, nextLoop[i][1]);
+    assert.ok(Math.abs(x) <= 4 && Math.abs(y) <= 2.5);
+    assert.ok(Math.abs(x - during[i][0]) > 0.1 && Math.abs(y - during[i][1]) > 0.1);
+    for (const [otherX, otherY] of settled.slice(i + 1)) {
+      assert.ok(Math.hypot(x - otherX, y - otherY) > 0.1);
+    }
+  }
+  assert.deepEqual([base.x, base.y], [0, 0]);
+});
+
+test('reduced motion shows the full title without entrance or floating tweens', () => {
+  const { layers, tweens } = captureTitle(ui => drawTitle(ui, true));
+  assert.deepEqual(layers.map(({ slot }) => slot), Object.values(titleArt));
+  for (const layer of layers) assert.deepEqual([layer.x, layer.y, layer.alpha, layer.scale, layer.angle], [0, 0, 1, 1, 0]);
+  assert.deepEqual(tweens, []);
 });
 
 test('opening notifications slide in from offscreen and stack before the reaction and login', () => {
