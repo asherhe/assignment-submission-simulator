@@ -41,7 +41,7 @@ function slideNotification(ui: UI, slot: Slot, y: number) {
   return image;
 }
 
-export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
+export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now: number) => void) {
   switch (game.beat) {
     case 'title':
       return drawTitle(ui, globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false, game.readMusicTime);
@@ -52,18 +52,18 @@ export function drawView(game: Laptop, ui: UI): void | ((now: number) => void) {
       const lower = artSlot('notification-2');
       const bottomY = lower.bounds[1];
       let first: ReturnType<typeof slideNotification>;
-      ui.after(500, () => {
+      ui.after(introLeadInMs + 500, () => {
         first = slideNotification(ui, upper, bottomY);
         game.effects.play('notification');
       });
-      ui.after(2000, () => {
+      ui.after(introLeadInMs + 2000, () => {
         slideNotification(ui, lower, bottomY);
         // Clear the bottom slot quickly as the incoming notification slides into it.
         if (first) ui.tween({ targets: first, y: upper.bounds[1], duration: 240, ease: 'Quart.Out' });
         game.effects.play('notification');
       });
-      const untilReaction = ui.after(4_000, () => game.go('reaction'));
-      // Count toward 23:59:30 using the cutscene timer, without starting the run.
+      const untilReaction = ui.after(introLeadInMs + 4_000, () => game.go('reaction'));
+      // Include the title exit and camera pan so login still begins at 23:59:30.
       return () => game.showClock(-(untilReaction.getRemaining() + reactionDurationMs));
     }
     case 'reaction':

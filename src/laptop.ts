@@ -8,8 +8,19 @@ import {
 } from './layout.ts';
 import { clock24, Run } from './run.ts';
 import { Effects, loadEffects } from './sfx.ts';
+import { scrollTitleTextAway } from './title.ts';
 import { Focus, interfaceTextStyle, UI } from './ui.ts';
 import { drawView, type Beat } from './views.ts';
+
+const introPanMs = 1_200;
+const introPanPullback = 0.7;
+// Match the speed of Back.In and Cubic.Out where they meet at half the travel.
+const introPanHandoff = (3 + introPanPullback) / (6 + introPanPullback);
+function introPanEase(t: number) {
+  return t < introPanHandoff
+    ? 0.5 * Phaser.Math.Easing.Back.In(t / introPanHandoff, introPanPullback)
+    : 0.5 + 0.5 * Phaser.Math.Easing.Cubic.Out((t - introPanHandoff) / (1 - introPanHandoff));
+}
 
 type NotebookView = {
   ui: UI;
@@ -30,6 +41,7 @@ export class Laptop extends Phaser.Scene {
   private focus!: Focus;
   private frame!: UI;
   private view?: UI;
+  private outgoingTitle?: UI;
   private verificationView?: UI;
   private celebratingVerification = false;
   private listView?: UI;
@@ -157,6 +169,14 @@ export class Laptop extends Phaser.Scene {
     this.clockText.setText(clock24(elapsedMs)).setVisible(true);
   }
 
+  private finishIntroPan() {
+    if (!this.outgoingTitle) return;
+    this.outgoingTitle.destroy();
+    this.outgoingTitle = undefined;
+    const camera = this.cameras.main;
+    if (camera) camera.scrollY = 0;
+  }
+
   private clearView() {
     this.focus.clear();
     this.tick = undefined;
@@ -166,6 +186,7 @@ export class Laptop extends Phaser.Scene {
     this.verificationView?.destroy(); this.verificationView = undefined;
     this.celebratingVerification = false;
     this.view?.destroy(); this.view = undefined;
+    this.finishIntroPan();
     this.listView?.destroy(); this.listView = undefined;
     this.positionFileList = undefined;
   }
@@ -202,13 +223,28 @@ export class Laptop extends Phaser.Scene {
       this.drawFiles();
       return;
     }
+    const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const outgoingTitle = beat === 'intro' && this.beat === 'title' && !reducedMotion ? this.view : undefined;
+    if (outgoingTitle) this.view = undefined; // Keep the title visible while the camera leaves it.
     this.clearView();
     if (this.beat === 'verification' && beat !== 'verification') this.run.cancelVerification();
     this.beat = beat;
     this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction');
     const root = this.add.container(); this.pageRoot.add(root);
     this.view = new UI(this, root, () => this.beat !== 'verification', () => this.focus.pointer());
-    this.tick = drawView(this, this.view) ?? undefined;
+    if (outgoingTitle) {
+      this.outgoingTitle = outgoingTitle;
+      // Keep the gap between the outgoing title and the laptop.
+      const camera = this.cameras.main;
+      outgoingTitle.root.y = camera.scrollY = -1.2 * size.height;
+      scrollTitleTextAway(outgoingTitle);
+      this.view.tween({
+        targets: camera, scrollY: 0, duration: introPanMs, ease: introPanEase,
+        onComplete: () => this.finishIntroPan(),
+      });
+    }
+    this.tick = drawView(this, this.view, outgoingTitle ? introPanMs : 0) ?? undefined;
+    if (beat === 'intro') this.tick?.(this.now());
     if (beat === 'login') this.run.start(this.now());
     if (beat !== 'login') this.game.canvas.focus({ preventScroll: true });
     else if (!this.noteSeen) { this.noteSeen = true; this.openNote(); }

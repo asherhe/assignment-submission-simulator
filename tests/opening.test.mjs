@@ -13,8 +13,10 @@ function captureTitle(draw) {
     image(slot) {
       const [x, y] = slot.bounds;
       const layer = {
-        slot, x, y, alpha: 1, scale: 1, angle: 0, originX: 0, originY: 0,
+        slot, x, y, visible: true, alpha: 1, scale: 1, angle: 0, originX: 0, originY: 0,
         setPosition(x, y) { this.x = x; this.y = y; return this; },
+        setName(value) { this.name = value; return this; },
+        setVisible(value) { this.visible = value; return this; },
         setDisplayOrigin(x, y) { this.originX = x; this.originY = y; return this; },
         setScale(value) { this.scale = value; return this; },
         setAngle(value) { this.angle = value; return this; },
@@ -56,6 +58,9 @@ test('the title starts with the graphic and reveals the four text layers in orde
   assert.deepEqual([spin.scaleX, spin.scaleY, spin.angle, spin.alpha], [1, 1, 0, 1]);
   assert.ok(spin.delay + spin.duration < up.delay);
   assert.equal(up.y, start.slot.bounds[1]);
+  assert.equal(start.visible, false);
+  up.onStart();
+  assert.equal(start.visible, true);
 });
 
 test('title entrances follow the music position, with Simulator and the prompt one beat earlier', () => {
@@ -215,16 +220,19 @@ test('opening notifications slide in from offscreen and stack before the reactio
   };
   const next = () => pending.shift().callback();
 
-  const tickIntro = drawView(game, ui);
+  const leadInMs = 1_200;
+  const tickIntro = drawView(game, ui, leadInMs);
   assert.deepEqual(images, ['default-page', 'browser-frame']);
   assert.equal(pending.length, 3);
   const [first, second, reaction] = pending.map(({ ms }) => ms);
-  assert.ok(0 < first && first < second && second < reaction);
+  assert.ok(leadInMs < first && first < second && second < reaction);
   const reactionTimer = pending[2];
   tickIntro(0);
-  reactionTimer.remaining -= second;
+  reactionTimer.remaining -= leadInMs;
+  tickIntro(0);
+  reactionTimer.remaining -= second - leadInMs;
   tickIntro(0); // The cutscene timer, not the gameplay clock, controls the preview.
-  assert.deepEqual(clock, ['23:59:24', '23:59:26']);
+  assert.deepEqual(clock, ['23:59:23', '23:59:24', '23:59:26']);
   assert.deepEqual(cues, []);
   const [, upperY] = artSlot('notification-1').bounds;
   const [leftX, bottomY, , height] = artSlot('notification-2').bounds;

@@ -41,12 +41,36 @@ const wordDriftX = titleStartDriftX * wordDriftScale;
 
 type TitleImage = NonNullable<ReturnType<UI['image']>>;
 
+const titleTextLayers = [titleArt.assignment, titleArt.submission, titleArt.simulator, titleArt.start];
+const exitStaggerMs = 80;
+const exitSlideMs = 380;
+
+export function scrollTitleTextAway(ui: UI) {
+  for (const [index, slot] of titleTextLayers.entries()) {
+    const image = ui.root.getByName(slot.asset) as TitleImage | null;
+    if (!image) continue;
+    // The parent moves the text offscreen without fighting its entrance or drift.
+    const layer = ui.scene.add.container(0, 0, image).setVisible(image.visible && image.alpha > 0);
+    ui.root.add(layer);
+    if (!layer.visible) continue;
+    const [, top, , height] = slot.inkBounds;
+    const stillSpinning = slot === titleArt.simulator && (image.angle !== 0 || image.scaleY > 1);
+    const bottom = stillSpinning ? size.height : top + height + Math.max(0, image.y - image.displayOriginY);
+    ui.tween({
+      targets: layer, y: -bottom - 24, ease: 'Cubic.Out', duration: exitSlideMs,
+      delay: (titleTextLayers.length - 1 - index) * exitStaggerMs,
+      onComplete: () => layer.setVisible(false),
+    });
+  }
+}
+
 export function drawTitle(ui: UI, reducedMotion: boolean, readMusicTime?: () => number | undefined) {
   ui.image(titleArt.base);
-  const assignment = ui.image(titleArt.assignment);
-  const submission = ui.image(titleArt.submission);
-  const simulator = ui.image(titleArt.simulator);
-  const start = ui.image(titleArt.start);
+  const textLayer = (slot: typeof titleArt.assignment) => ui.image(slot)?.setName(slot.asset);
+  const assignment = textLayer(titleArt.assignment);
+  const submission = textLayer(titleArt.submission);
+  const simulator = textLayer(titleArt.simulator);
+  const start = textLayer(titleArt.start);
   if (reducedMotion) return;
 
   const pending: { cue: Entrance; config: TweenConfig }[] = [];
@@ -93,12 +117,14 @@ export function drawTitle(ui: UI, reducedMotion: boolean, readMusicTime?: () => 
     });
   }
   if (start) {
+    start.setVisible(false); // An early start can expose the area below the title.
     const [left, top] = titleArt.start.bounds;
     // Leave room for the drift so the painted text stays below the canvas during the delay.
     const offscreenY = size.height - titleArt.start.inkBounds[1] + titleStartDriftY;
     const { anchor, place } = drift(start, left, offscreenY, 0, 1);
     entrance('prompt', {
-      targets: anchor, y: top, duration: 560, ...slideEase, onUpdate: place,
+      targets: anchor, y: top, duration: 560, ...slideEase,
+      onStart: () => start.setVisible(true), onUpdate: place,
     });
   }
   if (placements.length) {
