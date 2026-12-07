@@ -1,5 +1,29 @@
 import { account, rules, target } from './fixtures.ts';
 
+const uploadStallProgress = 0.99;
+// The last delivery is guaranteed at uploadTransferMs and starts the 99% stall.
+const uploadPacketSlots = Array.from({ length: rules.uploadPacketCount - 1 }, (_, index) => {
+  const t = (index + 1) / rules.uploadPacketCount;
+  return {
+    atMs: Math.round(rules.uploadTransferMs * t * (0.58 + 0.42 * t)),
+    nominalProgress: uploadStallProgress * (t + 0.8 * t * (1 - t)),
+  };
+});
+
+function scheduleUploadPackets(random: () => number) {
+  let previousNominal = 0;
+  let delivered = 0;
+  return uploadPacketSlots.flatMap(({ atMs, nominalProgress }) => {
+    // Each slot gets its original share of the remaining weight. Skipping it
+    // leaves more undelivered weight to distribute across the later slots.
+    const share = (nominalProgress - previousNominal) / (uploadStallProgress - previousNominal);
+    previousNominal = nominalProgress;
+    if (random() < rules.uploadPacketSkipChance) return [];
+    delivered += (uploadStallProgress - delivered) * share;
+    return [{ atMs, progress: delivered }];
+  });
+}
+
 export type Result = { elapsedMs: number; late: boolean };
 export type Score = Result & { name: string };
 export type ScoreStore = Pick<Storage, 'getItem' | 'setItem'>;
@@ -14,7 +38,14 @@ export class Run {
   displayName = '';
   scoreSaved = false;
   private pendingPasswordCorrect = false;
-  private upload: { startedAt: number; boostMs: number; stalledAt: number | null } | null = null;
+  private upload: {
+    startedAt: number;
+    boostMs: number;
+    stalledAt: number | null;
+    packets: ReturnType<typeof scheduleUploadPackets>;
+  } | null = null;
+
+  constructor(private readonly random: () => number = Math.random) {}
 
   start(now: number): void {
     this.startedAt ??= now;
@@ -48,7 +79,7 @@ export class Run {
     if (this.result || file !== target.file) return false;
     this.selectedFileId = file;
     this.uploadedFileId = null;
-    this.upload = { startedAt: now, boostMs: 0, stalledAt: null };
+    this.upload = { startedAt: now, boostMs: 0, stalledAt: null, packets: scheduleUploadPackets(this.random) };
     return true;
   }
 
@@ -63,35 +94,30 @@ export class Run {
     if (this.uploadedFileId === target.file) return 1;
     if (!this.upload) return 0;
     const upload = this.upload;
-    const finish = () => {
+    const effectiveMs = Math.max(0, now - upload.startedAt + upload.boostMs);
+    if (upload.stalledAt === null && effectiveMs >= rules.uploadTransferMs) {
+      upload.stalledAt = upload.startedAt + rules.uploadTransferMs - upload.boostMs;
+    }
+    if (upload.stalledAt !== null) {
+      if (now - upload.stalledAt < rules.uploadStallMs) return uploadStallProgress;
       this.uploadedFileId = this.selectedFileId;
       this.upload = null;
       return 1;
-    };
-    if (upload.stalledAt !== null) {
-      return now - upload.stalledAt >= rules.uploadStallMs ? finish() : 0.99;
     }
-    const effectiveMs = Math.max(0, now - upload.startedAt + upload.boostMs);
-    const slowdownAtMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed;
-    const stallThresholdMs = slowdownAtMs + rules.uploadSlowdownMs;
-    if (effectiveMs >= stallThresholdMs) {
-      upload.stalledAt = now - (effectiveMs - stallThresholdMs);
-      return now - upload.stalledAt >= rules.uploadStallMs ? finish() : 0.99;
+    for (let i = upload.packets.length - 1; i >= 0; i--) {
+      const packet = upload.packets[i];
+      if (effectiveMs >= packet.atMs) return packet.progress;
     }
-    if (effectiveMs < slowdownAtMs) return effectiveMs * rules.uploadSpeed / rules.uploadMs;
-    const slowdown = (effectiveMs - slowdownAtMs) / rules.uploadSlowdownMs;
-    const eased = 1 - (1 - slowdown) ** 2;
-    return rules.uploadSlowdownStart + (0.99 - rules.uploadSlowdownStart) * eased;
+    return 0;
   }
 
   boost(now: number): boolean {
-    const progress = this.progress(now);
-    const upload = this.upload;
-    if (!upload || progress >= 0.99) return false;
-    upload.boostMs += rules.boostMs;
-    const slowdownAtMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed;
-    if (now - upload.startedAt + upload.boostMs >= slowdownAtMs + rules.uploadSlowdownMs) upload.stalledAt = now;
     this.progress(now);
+    const upload = this.upload;
+    if (!upload || upload.stalledAt !== null) return false;
+    upload.boostMs += rules.boostMs;
+    // A boost can bring the last packet in early, but the pause starts now.
+    if (now - upload.startedAt + upload.boostMs >= rules.uploadTransferMs) upload.stalledAt = now;
     return true;
   }
 

@@ -4,7 +4,7 @@ import { rules, target } from '../src/fixtures.ts';
 import { Run, TeacherRegister } from '../src/run.ts';
 
 function assignmentRun() {
-  const run = new Run();
+  const run = new Run(() => 0.99);
   run.start(0);
   run.courseId = target.course;
   run.assignmentId = target.assignment;
@@ -13,12 +13,13 @@ function assignmentRun() {
 
 test('midnight during passive upload permits a separate late submission', () => {
   const run = assignmentRun();
-  const uploadStart = rules.deadlineMs - rules.uploadMs / 2;
+  const uploadStart = rules.deadlineMs - rules.uploadTransferMs / 2;
   run.selectFile(target.file, uploadStart);
   assert.equal(run.isLate(rules.deadlineMs), true);
-  assert.equal(run.progress(rules.deadlineMs), 0.2);
+  const progressAtMidnight = run.progress(rules.deadlineMs);
+  assert.ok(progressAtMidnight > 0 && progressAtMidnight < 0.99);
   assert.equal(run.submit(rules.deadlineMs), null);
-  const stalledAt = uploadStart + rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+  const stalledAt = uploadStart + rules.uploadTransferMs;
   assert.equal(run.progress(stalledAt), 0.99);
   assert.equal(run.progress(stalledAt + rules.uploadStallMs - 1), 0.99);
   assert.equal(run.progress(stalledAt + rules.uploadStallMs), 1);
@@ -30,7 +31,7 @@ test('midnight during passive upload permits a separate late submission', () => 
 test('midnight on ready screen uses final click time and cannot change the receipt', () => {
   const run = assignmentRun();
   run.selectFile(target.file, 0);
-  const passiveUploadMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs + rules.uploadStallMs;
+  const passiveUploadMs = rules.uploadTransferMs + rules.uploadStallMs;
   run.progress(passiveUploadMs);
   assert.equal(run.isLate(rules.deadlineMs - 1), false);
   const result = run.submit(rules.deadlineMs);
@@ -54,7 +55,7 @@ test('storage read and write failures preserve a single session score and replay
   assert.deepEqual(register.rows, []);
   const run = assignmentRun();
   run.selectFile(target.file, 0);
-  const passiveUploadMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs + rules.uploadStallMs;
+  const passiveUploadMs = rules.uploadTransferMs + rules.uploadStallMs;
   run.progress(passiveUploadMs);
   run.submit(passiveUploadMs);
   assert.equal(register.save(run, '  A   Student  '), 'session');

@@ -240,7 +240,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
   tickIntro(0);
   reactionTimer.remaining -= second - leadInMs;
   tickIntro(0); // The cutscene timer, not the gameplay clock, controls the preview.
-  assert.deepEqual(clock, ['23:59:21', '23:59:22', '23:59:24']);
+  assert.deepEqual(clock, ['23:59:06', '23:59:07', '23:59:09']);
   assert.deepEqual(cues, []);
   const [, upperY] = artSlot('notification-1').bounds;
   const [leftX, bottomY, , height] = artSlot('notification-2').bounds;
@@ -296,7 +296,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
   const [midPan, midZoom] = framing.at(-1);
   assert.equal(midPan, 0.5);
   assert.ok(midZoom > 0 && midZoom < 1);
-  assert.equal(clock.at(-1), '23:59:26');
+  assert.equal(clock.at(-1), '23:59:11');
   at(3 * cameraMs / 4);
   const [latePan, lateZoom] = framing.at(-1);
   assert.equal(latePan, 15 / 16);
@@ -322,7 +322,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
   assert.equal(portraitAlpha.at(-1), 0.25);
   at(cut.ms - 1);
   assert.ok(portraitAlpha.at(-1) > 0 && portraitAlpha.at(-1) < 0.001);
-  assert.equal(clock.at(-1), '23:59:28');
+  assert.equal(clock.at(-1), '23:59:13');
   next();
   assert.equal(portraitAlpha.at(-1), 0);
   assert.deepEqual(transitions, ['reaction', 'lock-in']);

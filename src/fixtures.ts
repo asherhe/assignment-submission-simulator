@@ -1,10 +1,11 @@
+const deadlineMs = 45_000;
 export const rules = {
-  startSeconds: 23 * 3600 + 59 * 60 + 30,
-  deadlineMs: 30_000,
-  uploadMs: 9_000,
-  uploadSpeed: 0.4,
-  uploadSlowdownStart: 0.8,
-  uploadSlowdownMs: 9_000,
+  startSeconds: 24 * 3600 - deadlineMs / 1_000,
+  deadlineMs,
+  uploadTransferMs: 27_000,
+  uploadPacketCount: 22,
+  uploadPacketSkipChance: 0.15,
+  uploadPacketTweenMs: 120,
   uploadStallMs: 3_000,
   boostMs: 520,
   nameLimit: 20,

@@ -45,11 +45,42 @@ test('Submit stays grey with no file and through the 99% pause, then enables at 
   render('portal-assignment-blank');
   run.selectFile(target.file, 0);
   const tick = render('portal-assignment');
-  const pauseAt = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+  const pauseAt = rules.uploadTransferMs;
+  tick(pauseAt);
   tick(pauseAt + rules.uploadStallMs - 1);
   tick(pauseAt + rules.uploadStallMs);
-  assert.deepEqual(fills, [0, 0, 0.99, 1]);
-  assert.deepEqual(states, [false, false, false, true]);
+  assert.deepEqual(fills, [0, 0, 0, 0.99, 1]);
+  assert.deepEqual(states, [false, false, false, false, true]);
+});
+
+test('clicking the bar can deliver a packet, then the fill animates linearly and holds', () => {
+  const run = new Run(() => 0.99);
+  run.selectFile(target.file, 0);
+  let clickBar;
+  let shown;
+  const game = { beat: 'assignment', run, now: () => 0 };
+  const tick = drawView(game, {
+    image() {},
+    hit(bounds, action) {
+      if (bounds === layout.progress) clickBar = action;
+      return { refresh() {} };
+    },
+    progress: () => ({ set(value) { shown = value; } }),
+  });
+  assert.equal(shown, 0);
+  clickBar();
+  assert.equal(run.progress(0), 0);
+  clickBar();
+  const packet = run.progress(0);
+  assert.ok(packet > 0);
+  tick(0);
+  assert.equal(shown, 0);
+  tick(rules.uploadPacketTweenMs / 2);
+  assert.equal(shown, packet / 2);
+  tick(rules.uploadPacketTweenMs);
+  assert.equal(shown, packet);
+  tick(rules.uploadPacketTweenMs + 100);
+  assert.equal(shown, packet);
 });
 
 test('the bell plays once per upload when the bar first displays 100%', () => {
@@ -63,10 +94,11 @@ test('the bell plays once per upload when the bar first displays 100%', () => {
     hit: () => ({ refresh() {} }),
     progress: () => ({ set(_value, text) { label = text; } }),
   };
-  const rampMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+  const rampMs = rules.uploadTransferMs;
   const finishMs = rampMs + rules.uploadStallMs;
   run.selectFile(target.file, now);
   const tick = drawView(game, ui);
+  tick(rampMs);
   tick(finishMs - 1);
   assert.equal(label, '99%');
   assert.deepEqual(cues, []);
@@ -112,7 +144,7 @@ for (const late of [false, true]) {
     submit();
     assert.deepEqual(screens, [], 'an unfinished upload cannot show a result');
     assert.deepEqual(sounds, []);
-    const rampMs = rules.uploadMs * rules.uploadSlowdownStart / rules.uploadSpeed + rules.uploadSlowdownMs;
+    const rampMs = rules.uploadTransferMs;
     for (let i = 0; i < Math.ceil(rampMs / rules.boostMs); i++) run.boost(now);
     now = rules.uploadStallMs;
     tick(now);

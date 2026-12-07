@@ -1,7 +1,7 @@
 import { artSlot, yippeeAnimation } from './art-map.ts';
 import { backInEaseOut, cubicInOut } from './easing.ts';
 import { layout, type Slot } from './layout.ts';
-import { shuffleVerificationPhotos, target } from './fixtures.ts';
+import { rules, shuffleVerificationPhotos, target } from './fixtures.ts';
 import { clock24, type Result } from './run.ts';
 import type { Laptop } from './laptop.ts';
 import { drawTitle } from './title.ts';
@@ -70,7 +70,7 @@ export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now:
         game.effects.play('notification');
       });
       const untilReaction = ui.after(introLeadInMs + 4_000, () => game.go('reaction'));
-      // Count through the reaction and lock-in so login still begins at 23:59:30.
+      // Count through the reaction and lock-in so login begins with the full time limit.
       return () => game.showClock(-(untilReaction.getRemaining() + reactionDurationMs + lockInDurationMs));
     }
     case 'reaction': {
@@ -178,14 +178,27 @@ export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now:
       if (game.run.result) showResult(game.run.result);
       // An already-complete upload should not ding when this view is reopened.
       let wasComplete = game.run.uploadedFileId === target.file;
+      const openedAt = game.now();
+      let packetFrom = game.run.progress(openedAt);
+      let packetTo = packetFrom;
+      let packetAt = openedAt;
       const tick = (now: number) => {
         const value = game.run.progress(now);
-        progress.set(value, value > 0 ? `${Math.floor(value * 100)}%` : '');
+        const t = Math.min(1, (now - packetAt) / rules.uploadPacketTweenMs);
+        let shown = t === 1 ? packetTo : packetFrom + (packetTo - packetFrom) * t;
+        if (value !== packetTo) {
+          // Rebase from the visible fill if a click delivers another packet mid-transition.
+          if (value === 0 || value === 1) shown = value;
+          packetFrom = shown;
+          packetTo = value;
+          packetAt = now;
+        }
+        progress.set(shown, shown > 0 ? `${Math.floor(shown * 100)}%` : '');
         submit.refresh();
         if (value === 1 && !wasComplete) game.effects.play('upload-complete');
         wasComplete = value === 1;
       };
-      tick(game.now());
+      tick(openedAt);
       return tick;
     }
   }
