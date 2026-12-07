@@ -83,6 +83,9 @@ export class Laptop extends Phaser.Scene {
     const isGameInput = (target: EventTarget | null) =>
       target === canvas || (target instanceof HTMLInputElement && target.classList.contains('game-input'));
     const key = (event: KeyboardEvent) => {
+      // Let the page handle its own controls, and allow Tab to reach them from the title.
+      if (event.target instanceof Element && event.target.closest('#game-info')) return;
+      if (this.beat === 'title' && event.key === 'Tab') return;
       if (this.beat !== 'title' && !isGameInput(event.target)) return;
       if (!event.repeat && !event.isComposing) this.effects.play('key');
       if (this.beat === 'title') {

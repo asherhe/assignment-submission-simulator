@@ -4,10 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="./assets/favicon.png" />
+    <link rel="stylesheet" href="./src/style.css" />
     <title>Assignment Submission Simulator</title>
   </head>
   <body>
     <main id="game" class="loading-title" aria-label="Assignment Submission Simulator"></main>
+    <details id="game-info">
+      <summary aria-label="About the game"><span class="game-info-icon"><img src="./assets/icons/circle-info.svg" width="20" height="20" alt="" /></span></summary>
+      <div class="game-info-panel">
+        <strong>Assignment Submission Simulator</strong>
+        <p>A silly game made by Asher He, Francis Chung, Steven Wang</p>
+        <p>2nd place winner of OpenAI's 2026 Berkeley &times; Waterloo Gameathon!</p>
+        <p>Play the Gameathon version <a href="./jam">here</a>!</p>
+      </div>
+    </details>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

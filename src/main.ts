@@ -4,7 +4,6 @@ import { Laptop } from './laptop.ts';
 import { size } from './layout.ts';
 import { startBackgroundMusic } from './music.ts';
 import { interfaceTextStyle } from './ui.ts';
-import './style.css';
 
 async function startGame() {
   // Start during loading, before the font wait and Phaser's scene preload.
@@ -28,6 +27,13 @@ async function startGame() {
     input: { keyboard: false },
   });
   game.events.once(Phaser.Core.Events.DESTROY, stopMusic);
+}
+
+const gameInfo = document.querySelector<HTMLDetailsElement>('#game-info');
+if (gameInfo) {
+  window.addEventListener('click', event => {
+    if (gameInfo.open && !event.composedPath().includes(gameInfo)) gameInfo.open = false;
+  }, { capture: true, passive: true });
 }
 
 void startGame();
