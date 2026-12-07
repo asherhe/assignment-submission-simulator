@@ -19,8 +19,9 @@ export const artSources: Record<string, { file: string; width: number; height: n
   'portal-login': { file: 'layout/login_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'portal-login-button': { file: 'layout/login_page_login.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'portal-login-incorrect': { file: 'layout/login_page_incorrect.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
-  'portal-assignment-blank': { file: 'layout/assignment_page_blank.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
-  'portal-assignment': { file: 'layout/assignment_page.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
+  'portal-assignment-base': { file: 'layout/assignment_page_base.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
+  'portal-assignment-upload': { file: 'layout/assignment_page_upload.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
+  'portal-assignment-progbar': { file: 'layout/assignment_page_progbar.png', width: 1199, height: 670, bounds: [246, 140, 1199, 670] },
   'password-note': { file: 'password_note.png', width: 1728, height: 1080, bounds: [0, 0, 1728, 1080] },
   // Keep the second notification at its authored position and stack the first above it.
   'notification-1': { file: 'notifs/notif_1.png', width: 361, height: 179, bounds: [1007, 411, 361, 179] },

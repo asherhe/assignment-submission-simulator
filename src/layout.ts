@@ -46,7 +46,8 @@ export const layout = {
   noteDismiss: [1110, 450, 320, 395] as Rect,
   choose: [506, 483, 286, 90] as Rect,
   submit: [1054, 696, 234, 61] as Rect,
-  progress: [480, 614, 660, 34] as Rect,
+  // Nontransparent extent of assignment_page_progbar.png, in canvas coordinates.
+  progress: [screenX + 222, screenY + 459, 690, 63] as Rect,
   browserBack: [251, 222, 38, 52] as Rect,
   browserReload: [330, 218, 51, 57] as Rect,
   tabs: [[256, 145, 300, 63], [586, 145, 304, 63], [918, 145, 230, 63]] as Rect[],

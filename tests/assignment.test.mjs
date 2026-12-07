@@ -12,18 +12,19 @@ function assignmentArt(run) {
     hit: () => ({ refresh() {} }),
     progress: () => ({ set() {} }),
   });
-  return layers[0];
+  return layers;
 }
 
-test('the assignment page shows the filename only after the correct file is selected', () => {
+test('the assignment page keeps its base and overlays the upload art only for the correct file', () => {
   const run = new Run();
-  assert.equal(assignmentArt(run), 'portal-assignment-blank');
+  const baseLayers = ['portal-assignment-base', 'browser-frame'];
+  assert.deepEqual(assignmentArt(run), baseLayers);
   assert.equal(run.selectFile('wrong', 0), false);
-  assert.equal(assignmentArt(run), 'portal-assignment-blank');
+  assert.deepEqual(assignmentArt(run), baseLayers);
   assert.equal(run.selectFile(target.file, 0), true);
-  assert.equal(assignmentArt(run), 'portal-assignment');
+  assert.deepEqual(assignmentArt(run), ['portal-assignment-base', 'portal-assignment-upload', 'browser-frame']);
   run.cancelUpload();
-  assert.equal(assignmentArt(run), 'portal-assignment-blank');
+  assert.deepEqual(assignmentArt(run), baseLayers);
 });
 
 test('Submit stays grey with no file and through the 99% pause, then enables at 100%', () => {
@@ -33,18 +34,22 @@ test('Submit stays grey with no file and through the 99% pause, then enables at 
   const game = { beat: 'assignment', run, now: () => 0, effects: { play() {} } };
   const states = [];
   const fills = [];
-  const render = expectedArt => drawView(game, {
+  const render = () => drawView(game, {
     image: slot => slot,
-    progress: () => ({ set: value => fills.push(value) }),
+    progress(art, bounds) {
+      assert.equal(art.asset, 'portal-assignment-progbar');
+      assert.equal(bounds, layout.progress);
+      return { set: value => fills.push(value) };
+    },
     hit(bounds, _action, config) {
       if (bounds !== layout.submit) return;
-      assert.equal(config.paintedOn.asset, expectedArt);
+      assert.equal(config.paintedOn.asset, 'portal-assignment-base');
       return { refresh: () => states.push(config.enabled()) };
     },
   });
-  render('portal-assignment-blank');
+  render();
   run.selectFile(target.file, 0);
-  const tick = render('portal-assignment');
+  const tick = render();
   const pauseAt = rules.uploadTransferMs;
   tick(pauseAt);
   tick(pauseAt + rules.uploadStallMs - 1);

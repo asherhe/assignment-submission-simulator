@@ -156,11 +156,14 @@ export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now:
       // Laptop keeps the assignment view in place and opens the picker above it.
       return;
     case 'assignment': {
-      const page = ui.image(artSlot(game.run.selectedFileId === target.file ? 'portal-assignment' : 'portal-assignment-blank'));
+      const page = ui.image(artSlot('portal-assignment-base'));
+      if (game.run.selectedFileId === target.file) ui.image(artSlot('portal-assignment-upload'));
       browser(game, ui);
-      const progress = ui.progress(layout.progress);
+      const progress = ui.progress(artSlot('portal-assignment-progbar'), layout.progress);
       ui.hit(layout.choose, () => game.go('downloads'), { enabled: () => !game.run.result });
-      ui.hit(layout.progress, () => game.run.boost(game.now()), { enabled: () => !game.run.result && !game.run.uploadedFileId });
+      ui.hit(layout.progress, () => game.run.boost(game.now()), {
+        enabled: () => !game.run.result && game.run.selectedFileId === target.file && !game.run.uploadedFileId,
+      });
       const showResult = ({ late, elapsedMs }: Result) => {
         game.showSubmission(`you submitted${late ? ' late' : ''} on ${clock24(elapsedMs)}`, late);
       };

@@ -392,19 +392,20 @@ export class UI {
     this.tween({ targets: motion, phase: Math.PI * 2, duration: 7600, repeat: -1, ease: 'Linear', onUpdate: place });
   }
 
-  progress([x, y, w, h]: Rect) {
-    // Keep the live progress graphics inside the already-painted bar.
-    // There is no generated trough, border, label, or feedback outside it.
-    const fill = this.add(this.scene.add.rectangle(x, y, w, h, 0x9bc53d).setOrigin(0).setVisible(false));
-    const status = this.add(this.scene.add.text(x, y, '', {
+  progress(art: Slot, [x, y, w, h]: Rect) {
+    const [artX, artY] = art.bounds;
+    const fill = this.image(art)?.setVisible(false);
+    const status = this.add(this.scene.add.text(x + w / 2, y + h / 2, '', {
       ...interfaceTextStyle, fontSize: '24px', color: '#000000',
-      align: 'center', fixedWidth: w, fixedHeight: h, padding: { top: 3 },
-    }).setOrigin(0).setCrop(0, 0, w, h).setVisible(false));
+    }).setOrigin(0.5).setVisible(false));
     return {
       set: (value: number, message?: string) => {
         if (!this.alive) return;
         const fraction = Math.max(0, Math.min(1, value || 0));
-        fill.setScale(fraction, 1).setVisible(fraction > 0);
+        const width = Math.floor(w * fraction);
+        // Crop the painted pixels from the left edge of the fill, not the padded PNG.
+        fill?.setVisible(width > 0);
+        if (width > 0) fill?.setCrop(x - artX, y - artY, width, h);
         status.setText(message ?? '').setVisible(!!message);
       },
     };

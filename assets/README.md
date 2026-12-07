@@ -5,8 +5,9 @@ The base artwork comes from `7e112e10aa63bc1f49981e50519c256d529e5cc7`. The game
 | Files | Native dimensions | Placement / use |
 | --- | --- | --- |
 | `laptop_overlay.png`, `password_note.png` | 1728 × 1080 | Whole overlays at `(0,0)` |
-| `tab_overlay.png`, `default_page.png`, `login_page.png`, `assignment_page_blank.png`, `assignment_page.png`, `recaptcha_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
+| `tab_overlay.png`, `default_page.png`, `login_page.png`, `recaptcha_page.png` | 1199 × 670 | Whole browser/page overlays at `(246,140)` |
 | `login_page_login.png`, `login_page_incorrect.png` | 1199 × 670 | Standalone Login button and error layers at `(246,140)` |
+| `assignment_page_base.png`, `assignment_page_upload.png`, `assignment_page_progbar.png` | 1199 × 670 | Aligned at `(246,140)`: base controls, selected-file overlay, and painted fill cropped to upload progress |
 | `explorer_base.png` | 1199 × 670 | Whole explorer window at `(246,140)` |
 | `explorer_list.png` | 1199 × 670 | Native list at `(246,462)` inside painted body `(441,462,900,270)` |
 | `notifs/notif_1.png`, `notifs/notif_2.png` | 361 × 179 | Painted notifications stacked in the default page |

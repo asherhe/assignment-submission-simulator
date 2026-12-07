@@ -10,7 +10,9 @@ import { account, files, target, verificationPhotos } from '../src/fixtures.ts';
 // the updated verification and login exports installed after origin/art@7e112e1.
 const expectedBlobs = {
   'laptop_overlay.png': 'dfd7c6de2b7cb2cf8841f3b3e0b21f2e813d44fb',
-  'layout/assignment_page.png': '21ea75d45409850331c64cb081777f3317501ba6',
+  'layout/assignment_page_base.png': '31aaa41aa80155e8ef08a27b14a31e1d0bf97386',
+  'layout/assignment_page_upload.png': '019191119f05e5d1a040a8508cbb17ed9f35c070',
+  'layout/assignment_page_progbar.png': 'dcff4526c3b0e65cc9306d2c51afd2c63b5b34e2',
   'layout/default_page.png': '4668036b106b7c888bb7e6bc84b5fcfa43a80b09',
   'layout/login_page.png': '7600696d2fbf4d3f86c4652763ad628702e422be',
   'layout/login_page_login.png': 'db79fd2817adc2d4a66e2810b27d3d9d4d3db4db',
@@ -39,7 +41,7 @@ function inside([x, y, w, h], [bx, by, bw, bh]) {
 
 test('supplied PNGs retain exact bytes and match their mapped dimensions', () => {
   assert.deepEqual(Object.values(artSources).map(source => source.file).sort(),
-    [...Object.keys(expectedBlobs), 'layout/assignment_page_blank.png', 'notifs/notif_1.png', 'notifs/notif_2.png', 'lock_in.png'].sort());
+    [...Object.keys(expectedBlobs), 'notifs/notif_1.png', 'notifs/notif_2.png', 'lock_in.png'].sort());
   const canvas = [0, 0, size.width, size.height];
   for (const source of Object.values(artSources)) {
     const png = readFileSync(new URL(`../assets/${source.file}`, import.meta.url));
@@ -118,7 +120,8 @@ test('invisible interaction bounds follow painted fields, buttons, browser contr
   assert.deepEqual(layout.login, [960, 683, 229, 58], 'hit area must cover the full painted Login button');
   assert.ok(inside(layout.choose, [500, 475, 300, 105]), 'Choose File hit area must follow painted button');
   assert.ok(inside(layout.submit, [1040, 685, 260, 85]), 'Submit hit area must follow painted button');
-  assert.ok(inside(layout.progress, [450, 575, 730, 100]), 'progress must stay in painted trough');
+  const [barX, barY] = artSources['portal-assignment-progbar'].bounds;
+  assert.deepEqual(layout.progress, [barX + 222, barY + 459, 690, 63], 'crop and hit area must follow the painted fill');
   assert.ok(inside(layout.browserBack, [246, 215, 50, 65]));
   assert.ok(inside(layout.browserReload, [325, 210, 70, 75]));
   assert.equal(layout.tabs.length, 3);

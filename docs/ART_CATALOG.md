@@ -1,6 +1,6 @@
 # Assignment Submission Simulator — supplied art inventory
 
-The PNGs are the complete visible specification. The base snapshot is art commit `7e112e10aa63bc1f49981e50519c256d529e5cc7`, with newer login and verification exports. Keep every file byte-for-byte unchanged and render whole images at their native dimensions. The deliberately rough appearance, painted labels, and composition are intentional.
+The PNGs are the complete visible specification. The base snapshot is art commit `7e112e10aa63bc1f49981e50519c256d529e5cc7`, with newer login, verification, and assignment exports. Keep every file byte-for-byte unchanged; use native placement for the assignment layers and crop the painted fill as the upload advances. The deliberately rough appearance, painted labels, and composition are intentional.
 
 ## Core and page PNGs
 
@@ -12,7 +12,7 @@ The PNGs are the complete visible specification. The base snapshot is art commit
 | `assets/layout/tab_overlay.png` | 1199 × 670 | Whole browser overlay at `(246,140)` |
 | `assets/layout/default_page.png` | 1199 × 670 | Whole default browser page at `(246,140)` |
 | `assets/layout/login_page.png`, `assets/layout/login_page_login.png`, `assets/layout/login_page_incorrect.png` | 1199 × 670 | Login base, button, and incorrect-password overlay, all at `(246,140)` |
-| `assets/layout/assignment_page_blank.png`, `assets/layout/assignment_page.png` | 1199 × 670 | Blank and selected-file assignment pages at `(246,140)` |
+| `assets/layout/assignment_page_base.png`, `assets/layout/assignment_page_upload.png`, `assets/layout/assignment_page_progbar.png` | 1199 × 670 | Aligned at `(246,140)`: base controls, selected-file overlay, and left-to-right cropped progress fill |
 | `assets/layout/recaptcha_page.png` | 1199 × 670 | Whole verification frame and painted prompt at `(246,140)` |
 | `assets/layout/explorer_base.png` | 1199 × 670 | Whole explorer base at `(246,140)` |
 | `assets/layout/explorer_list.png` | 1199 × 670 | Native list at `(246,462)`, clipped to the Explorer cutout |
