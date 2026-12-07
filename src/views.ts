@@ -1,4 +1,5 @@
 import { artSlot, yippeeAnimation } from './art-map.ts';
+import { backInEaseOut, cubicInOut } from './easing.ts';
 import { layout, type Slot } from './layout.ts';
 import { shuffleVerificationPhotos, target } from './fixtures.ts';
 import { clock24, type Result } from './run.ts';
@@ -8,7 +9,12 @@ import type { UI } from './ui.ts';
 
 export type Beat = 'title' | 'intro' | 'reaction' | 'lock-in' | 'default' | 'login' | 'verification' | 'assignment' | 'downloads';
 
-const reactionDurationMs = 1_800;
+const reactionCameraMs = 1_000;
+const reactionZoomPullback = 1.4;
+const reactionZoomOutPower = 5;
+const reactionPeakMs = 285; // Loudest part of the trimmed boom, relative to playback start.
+const reactionFadeMs = 1_000;
+const reactionDurationMs = reactionCameraMs + reactionPeakMs + reactionFadeMs;
 const lockInDurationMs = 1_500;
 
 function browser(game: Laptop, ui: UI) {
@@ -64,14 +70,38 @@ export function drawView(game: Laptop, ui: UI, introLeadInMs = 0): void | ((now:
         game.effects.play('notification');
       });
       const untilReaction = ui.after(introLeadInMs + 4_000, () => game.go('reaction'));
-      // Count down through both cutaway images so login still begins at 23:59:30.
+      // Count through the reaction and lock-in so login still begins at 23:59:30.
       return () => game.showClock(-(untilReaction.getRemaining() + reactionDurationMs + lockInDurationMs));
     }
-    case 'reaction':
-      ui.image(artSlot('intro-reaction'), 'cover');
-      game.effects.play('reaction');
-      ui.after(reactionDurationMs, () => game.go('lock-in'));
-      return;
+    case 'reaction': {
+      const portrait = ui.image(artSlot('intro-reaction'), 'cover')?.setAlpha(0);
+      const untilLockIn = ui.after(reactionDurationMs, () => {
+        portrait?.setAlpha(0);
+        game.go('lock-in');
+      });
+      const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      let boomAt: number | undefined;
+      return () => {
+        const remaining = untilLockIn.getRemaining();
+        const elapsed = reactionDurationMs - remaining;
+        game.showClock(-(remaining + lockInDurationMs));
+        const cameraTime = reducedMotion ? 1 : Math.min(1, elapsed / reactionCameraMs);
+        const zoomProgress = backInEaseOut(cameraTime, reactionZoomPullback, reactionZoomOutPower);
+        game.frameReaction(ui, cubicInOut(cameraTime), zoomProgress);
+        if (cameraTime < 1) return;
+        if (boomAt === undefined) {
+          boomAt = elapsed;
+          game.effects.play('reaction');
+        }
+        const fadeStart = boomAt + reactionPeakMs;
+        // A late frame can delay the boom; still finish the fade by the cut.
+        const fadeEnd = Math.min(fadeStart + reactionFadeMs, reactionDurationMs);
+        const alpha = elapsed <= fadeStart
+          ? 0.5 * (elapsed - boomAt) / reactionPeakMs
+          : 0.5 * Math.max(0, (fadeEnd - elapsed) / (fadeEnd - fadeStart));
+        portrait?.setAlpha(alpha);
+      };
+    }
     case 'lock-in':
       ui.image(artSlot('intro-lock-in'), 'cover');
       game.effects.play('lock-in');

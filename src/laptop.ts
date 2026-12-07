@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { loadArt } from './art.ts';
 import { artSlot } from './art-map.ts';
+import { backInEaseOut } from './easing.ts';
 import { files, target } from './fixtures.ts';
 import {
   explorerListCrop, explorerPaneBands, isInExplorerPane, layout,
@@ -14,13 +15,7 @@ import { drawView, type Beat } from './views.ts';
 
 const introPanMs = 1_200;
 const introPanPullback = 0.7;
-// Match the speed of Back.In and Cubic.Out where they meet at half the travel.
-const introPanHandoff = (3 + introPanPullback) / (6 + introPanPullback);
-function introPanEase(t: number) {
-  return t < introPanHandoff
-    ? 0.5 * Phaser.Math.Easing.Back.In(t / introPanHandoff, introPanPullback)
-    : 0.5 + 0.5 * Phaser.Math.Easing.Cubic.Out((t - introPanHandoff) / (1 - introPanHandoff));
-}
+const introPanEase = (t: number) => backInEaseOut(t, introPanPullback);
 
 type NotebookView = {
   ui: UI;
@@ -42,6 +37,7 @@ export class Laptop extends Phaser.Scene {
   private frame!: UI;
   private view?: UI;
   private outgoingTitle?: UI;
+  private reactionView?: UI;
   private verificationView?: UI;
   private celebratingVerification = false;
   private listView?: UI;
@@ -162,7 +158,7 @@ export class Laptop extends Phaser.Scene {
   update() {
     const now = this.now();
     this.tick?.(now);
-    if (this.beat === 'intro') return; // The intro view uses the cutscene clock.
+    if (this.beat === 'intro' || this.beat === 'reaction') return; // Keep the cutscene clock.
     this.game.canvas.parentElement?.classList.toggle('after-midnight', this.run.isLate(now));
     if (this.run.startedAt !== null) this.showClock(this.run.elapsed(now));
     else this.clockText.setVisible(false);
@@ -170,6 +166,21 @@ export class Laptop extends Phaser.Scene {
 
   showClock(elapsedMs: number) {
     this.clockText.setText(clock24(elapsedMs)).setVisible(true);
+  }
+
+  frameReaction(ui: UI, panProgress: number, zoomProgress: number) {
+    const camera = this.cameras.main;
+    const clock = this.clockText;
+    const halfWidth = camera.width / 2;
+    const halfHeight = camera.height / 2;
+    const centerX = Phaser.Math.Linear(halfWidth, clock.x - clock.width / 2, panProgress);
+    const centerY = Phaser.Math.Linear(halfHeight, clock.y + clock.height / 2, panProgress);
+    const targetZoom = 0.3 * camera.width / Math.max(1, clock.width);
+    const zoom = Phaser.Math.Linear(1, targetZoom, zoomProgress);
+    // Move the world-space camera center first; magnification pivots around that center.
+    camera.centerOn(centerX, centerY).setZoom(zoom);
+    // Undo the camera transform for the full-screen reaction overlay only.
+    ui.root.setPosition(centerX - halfWidth / zoom, centerY - halfHeight / zoom).setScale(1 / zoom);
   }
 
   private finishIntroPan() {
@@ -188,6 +199,11 @@ export class Laptop extends Phaser.Scene {
     this.submissionView?.destroy(); this.submissionView = undefined;
     this.verificationView?.destroy(); this.verificationView = undefined;
     this.celebratingVerification = false;
+    if (this.reactionView) {
+      this.effects.stop('reaction');
+      this.reactionView.destroy(); this.reactionView = undefined;
+      this.cameras.main?.setZoom(1).setScroll(0, 0);
+    }
     this.view?.destroy(); this.view = undefined;
     this.finishIntroPan();
     this.listView?.destroy(); this.listView = undefined;
@@ -245,12 +261,21 @@ export class Laptop extends Phaser.Scene {
       this.drawFiles();
       return;
     }
+    if (beat === 'reaction') {
+      if (this.beat !== 'intro' || !this.view) return;
+      // Leave the laptop and its notifications in place beneath the reaction overlay.
+      this.beat = beat;
+      this.reactionView = new UI(this, this.add.container(), () => false, () => {});
+      this.tick = drawView(this, this.reactionView) ?? undefined;
+      this.tick?.(this.now());
+      return;
+    }
     const outgoingTitle = beat === 'intro' && this.beat === 'title' && !reducedMotion ? this.view : undefined;
     if (outgoingTitle) this.view = undefined; // Keep the title visible while the camera leaves it.
     this.clearView();
     if (this.beat === 'verification' && beat !== 'verification') this.run.cancelVerification();
     this.beat = beat;
-    this.frame.root.setVisible(beat !== 'title' && beat !== 'reaction' && beat !== 'lock-in');
+    this.frame.root.setVisible(beat !== 'title' && beat !== 'lock-in');
     const root = this.add.container(); this.pageRoot.add(root);
     this.view = new UI(this, root, () => this.beat !== 'verification', () => this.focus.pointer());
     if (outgoingTitle) {

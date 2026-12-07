@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { artSlot, titleArt } from '../src/art-map.ts';
+import { backInEaseOut } from '../src/easing.ts';
 import { canvasBounds, layout, size } from '../src/layout.ts';
 import { clock24 } from '../src/run.ts';
 import { drawTitle } from '../src/title.ts';
@@ -50,7 +51,10 @@ test('the title starts with the graphic and reveals the four text layers in orde
   assert.equal(tweens.length, 5);
   const [left, right, spin, up] = tweens;
   assert.equal(spin.targets, simulator);
-  for (const slide of [left, right, up]) assert.equal(slide.ease, 'Back.Out');
+  for (const slide of [left, right, up]) {
+    assert.equal(slide.ease, 'Back.Out');
+    assert.ok(slide.easeParams[0] > 0.85);
+  }
   assert.equal(left.x, 0);
   assert.equal(right.x, 0);
   assert.ok(0 < left.delay && left.delay < right.delay && right.delay < left.delay + left.duration);
@@ -197,10 +201,13 @@ test('opening notifications slide in from offscreen and stack before the reactio
   const pending = [];
   const cues = [];
   const clock = [];
+  const framing = [];
+  const portraitAlpha = [];
   const game = {
     beat: 'intro', go: beat => transitions.push(beat),
     effects: { play: key => cues.push(key) },
     showClock: elapsed => clock.push(clock24(elapsed)),
+    frameReaction: (_ui, pan, zoom) => framing.push([pan, zoom]),
   };
   const ui = {
     image: ({ asset, bounds: [x, y] }, fit) => {
@@ -209,6 +216,7 @@ test('opening notifications slide in from offscreen and stack before the reactio
         x, y, visible: true, crop: [],
         setVisible(value) { this.visible = value; return this; },
         setCrop(...rect) { this.crop = rect; return this; },
+        setAlpha(value) { portraitAlpha.push(value); return this; },
       };
     },
     tween: config => tweens.push(config),
@@ -271,12 +279,52 @@ test('opening notifications slide in from offscreen and stack before the reactio
   assert.deepEqual(transitions, ['reaction']);
 
   game.beat = 'reaction';
-  assert.equal(drawView(game, ui), undefined); // No preview when the laptop is offscreen.
+  const tickReaction = drawView(game, ui);
   assert.deepEqual(images.at(-1), ['intro-reaction', 'cover']);
-  assert.deepEqual(cues, ['notification', 'notification', 'reaction']);
   assert.equal(pending.length, 1);
-  assert.equal(pending[0].ms, 1_800);
+  const cut = pending[0];
+  const cameraMs = 1_000, peakMs = 285, fadeMs = 1_000;
+  assert.equal(cut.ms, cameraMs + peakMs + fadeMs);
+  const at = elapsed => { cut.remaining = cut.ms - elapsed; tickReaction(0); };
+  at(0);
+  assert.deepEqual(framing.at(-1), [0, 0]);
+  at(cameraMs / 4);
+  const [earlyPan, pullback] = framing.at(-1);
+  assert.equal(earlyPan, 1 / 16);
+  assert.ok(pullback < 0); // The zoom is already pulling back while the pan starts.
+  at(cameraMs / 2);
+  const [midPan, midZoom] = framing.at(-1);
+  assert.equal(midPan, 0.5);
+  assert.ok(midZoom > 0 && midZoom < 1);
+  assert.equal(clock.at(-1), '23:59:26');
+  at(3 * cameraMs / 4);
+  const [latePan, lateZoom] = framing.at(-1);
+  assert.equal(latePan, 15 / 16);
+  assert.ok(lateZoom > backInEaseOut(0.75, 1.4) && lateZoom < 1);
+  let previousZoom = lateZoom;
+  for (const t of [0.8, 0.85, 0.9, 0.95, 0.99]) {
+    at(cameraMs * t);
+    const [, zoom] = framing.at(-1);
+    assert.ok(zoom >= previousZoom && zoom <= 1);
+    assert.ok(backInEaseOut(t, 1.4, 1) <= 1); // Even a lower power cannot overshoot.
+    previousZoom = zoom;
+  }
+  assert.deepEqual(portraitAlpha, [0]);
+  assert.deepEqual(cues, ['notification', 'notification']);
+
+  at(cameraMs);
+  assert.deepEqual(framing.at(-1), [1, 1]);
+  assert.deepEqual(cues, ['notification', 'notification', 'reaction']);
+  assert.equal(portraitAlpha.at(-1), 0);
+  at(cameraMs + peakMs);
+  assert.equal(portraitAlpha.at(-1), 0.5);
+  at(cameraMs + peakMs + fadeMs / 2);
+  assert.equal(portraitAlpha.at(-1), 0.25);
+  at(cut.ms - 1);
+  assert.ok(portraitAlpha.at(-1) > 0 && portraitAlpha.at(-1) < 0.001);
+  assert.equal(clock.at(-1), '23:59:28');
   next();
+  assert.equal(portraitAlpha.at(-1), 0);
   assert.deepEqual(transitions, ['reaction', 'lock-in']);
 
   game.beat = 'lock-in';

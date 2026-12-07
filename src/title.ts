@@ -2,7 +2,7 @@ import { titleArt } from './art-map.ts';
 import { size, titleStartDriftX, titleStartDriftY, titleStartOffset } from './layout.ts';
 import type { UI } from './ui.ts';
 
-const slideEase = { ease: 'Back.Out', easeParams: [0.85] };
+const slideEase = { ease: 'Back.Out', easeParams: [1.5] };
 const wordSlideMs = 700;
 const assignmentDelay = 180;
 const submissionDelay = assignmentDelay + 180;
