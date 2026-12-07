@@ -1,6 +1,14 @@
+![Assignment Submission Simulator](assets/title/title.png)
+
+**🏆 2nd place at OpenAI’s 2026 Berkeley × Waterloo Gameathon!**
+
 # Assignment Submission Simulator
 
 It's near midnight and you forgot to submit an assignment...
+
+[Play it here!](https://asherhe.github.io/assignment-submission-simulator/)
+
+[Also check out the original Gameathon version!](https://asherhe.github.io/assignment-submission-simulator/jam)
 
 ## Run locally
 
