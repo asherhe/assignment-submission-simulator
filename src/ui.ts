@@ -176,12 +176,13 @@ export class UI {
     return control;
   }
 
-  dismissOutside({ asset, bounds: [left, top] }: Slot, dismiss: () => void) {
-    // The whole canvas catches clicks behind the tiles, but only transparent
-    // pixels of the panel art count as outside. This zone is not a Tab stop.
+  dismissOutside({ asset, bounds: [left, top] }: Slot, dismiss: () => void,
+    insideCutout?: (x: number, y: number) => boolean) {
+    // Catch clicks across the canvas without adding a Tab stop or letting them
+    // reach the page beneath the panel. A filled cutout counts as inside.
     const backdrop = this.add(this.scene.add.zone(0, 0, size.width, size.height).setOrigin(0).setInteractive());
     const isOutside = (x: number, y: number) =>
-      !this.scene.textures.getPixelAlpha(Math.floor(x - left), Math.floor(y - top), asset);
+      !insideCutout?.(x, y) && !this.scene.textures.getPixelAlpha(Math.floor(x - left), Math.floor(y - top), asset);
     let pressed: number | null = null;
     backdrop.on('pointerdown', (pointer: Phaser.Input.Pointer, x: number, y: number) => {
       pressed = isOutside(x, y) ? pointer.id : null;

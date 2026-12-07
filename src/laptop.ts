@@ -418,14 +418,13 @@ export class Laptop extends Phaser.Scene {
     const root = this.add.container(); this.pageRoot.add(root);
     const ui = new UI(this, root, () => this.beat === 'downloads', () => this.focus.pointer());
     this.listView = ui;
-    // Block pointer input to the visible but inactive browser without adding a visual scrim.
-    root.add(this.add.zone(0, 0, size.width, size.height).setOrigin(0).setInteractive());
+    const frame = artSlot('explorer-base');
+    ui.dismissOutside(frame, () => this.go('assignment'), isInExplorerPane);
     const backing = this.add.graphics().fillStyle(0xffffff);
     for (const band of explorerPaneBands) backing.fillRect(...band);
     root.add(backing);
     const slot = artSlot('explorer-list');
     const list = explorerPaneBands.map(band => ({ band, image: ui.image(slot) }));
-    const frame = artSlot('explorer-base');
     ui.image(frame);
     const rows = this.add.container(); root.add(rows);
     layout.fileRows.forEach((bounds, index) => {
